@@ -1,0 +1,25 @@
+{
+  "label": "SIMULATED",
+  "frozen": true,
+  "n_rows_with_probability": 13120,
+  "z_positive_rate": 0.3022103658536585,
+  "oracle_roc_auc_z": 0.8215310234348474,
+  "persistence_lift_z": 1.8402259988350496,
+  "report_rates": {
+    "1.0": {
+      "positive_rate": 0.3022103658536585,
+      "mean_rho": 1.0,
+      "oracle_roc_auc_y": 0.8215310234348474
+    },
+    "0.6": {
+      "positive_rate": 0.18727134146341465,
+      "mean_rho": 0.5948058993576609,
+      "oracle_roc_auc_y": 0.7971152400487486
+    },
+    "0.32": {
+      "positive_rate": 0.10182926829268292,
+      "mean_rho": 0.3314715677433896,
+      "oracle_roc_auc_y": 0.7739374230154762
+    }
+  }
+}

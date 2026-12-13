@@ -10,6 +10,7 @@ venv/
 *.ckpt
 .ipynb_checkpoints/
 data/raw/
+data/hwc_shift_raw/
 experiments/results/**
 !experiments/results/.gitkeep
 !experiments/results/**/

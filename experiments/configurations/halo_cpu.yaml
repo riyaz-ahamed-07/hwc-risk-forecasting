@@ -1,0 +1,13 @@
+# CPU configuration for HWC-Shift v2. The simulator YAML is already frozen.
+project: hwc-shift-v2
+results_dir: experiments/results/hwc_shift_v2
+seed: 42
+seeds: [0, 1, 2, 3, 4]
+ablation_seeds: [0, 1, 2]
+real_seeds: [0, 1, 2]
+ensemble_members: 3
+epochs: 5
+patience: 2
+lr: 0.003
+bootstrap: 100
+use_conformal: true

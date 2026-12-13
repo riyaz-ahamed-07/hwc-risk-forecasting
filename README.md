@@ -269,6 +269,73 @@ Figures: `experiments/results/dudhwa/` with the same filenames as the main run. 
 - Real case studies are local and, for Dudhwa, very sparse. Geographic hold-outs there have 3 and 2 positives.
 - IoT hardware in section 2 is a proposal, not a deployment.
 
+## 9. HALO-Net and HWC-Shift v2
+
+HALO-Net is a second model on this branch. It does **not** replace the section 5 benchmark. The Western Ghats section 5 labels stay the original synthetic rule. HWC-Shift v2 uses a **different, frozen simulator** plus real tracks. Every HALO-Net number below is from `experiments/results/hwc_shift_v2/`, produced by `python3 -m src.halo.benchmark --config experiments/configurations/halo_cpu.yaml`.
+
+### What the CPU run actually was
+
+- Simulator config `experiments/configurations/sim_v2_frozen.yaml` was frozen before fitting. Full-sample diagnostics in `data/processed/sim_v2/simulator_diagnostics.json`: latent positive rate 0.302, noise-marginalised oracle ROC-AUC **0.822**, persistence lift **1.84**.
+- CPU config: 5 seeds on the simulator, 3 seeds on real tracks, ensemble of 3 members, 5 epochs, patience 2, 100 week-block bootstrap draws. Device: CPU.
+- Feature table for the simulator: 12992 cell-weeks, 32 Western Ghats cells, temporal test **2592** rows. At report rate 0.32 the temporal test has **277** reported positives and **804** latent positives.
+- HALO-Net here is the small PyTorch module in `src/halo/model.py`: Perceiver fusion, modality dropout, a graph mix on grid neighbours, a self-exciting intensity, a separate reporting head, two mixture-of-experts, an auxiliary head, and a domain classifier. Foundation-model tokens were **not** loaded. `src/halo/embeddings.py` only accepts a cached `.npy`. AlphaEarth, SatCLIP, Presto, Prithvi, and the others need the Colab notebook `notebooks/halo_net_colab.ipynb` plus credentials or a GPU. No embedding file was produced in this run.
+- FT-Transformer and STGCN-style classes exist in `src/halo/baselines.py` but were **not** executed for the saved table. TabPFN was not installed.
+
+### Simulator results (SIMULATED labels)
+
+Oracle row is the noise-marginalised generative probability `p_z`, scored on the temporal test. Skill is `(ROC-AUC − 0.5) / (oracle − 0.5)`.
+
+Report rate **0.32**, scored against latent events `z_true`:
+
+| Model | ROC-AUC | PR-AUC | Skill vs oracle | Precision@10 |
+|---|---|---|---|---|
+| Oracle `p_z` | 0.822 | 0.684 | 1.000 | 0.900 |
+| Logistic regression | 0.774 ± 0.000 | 0.589 | 0.851 | 0.800 |
+| XGBoost | 0.766 ± 0.003 | 0.576 | 0.826 | 0.720 |
+| LightGBM | 0.754 ± 0.003 | 0.558 | 0.791 | 0.700 |
+| HALO-Net `psi` | 0.715 ± 0.003 | 0.502 | 0.667 | 0.440 |
+| Hotspot | 0.712 ± 0.000 | 0.494 | 0.661 | 0.300 |
+| Single-head ablation | 0.712 ± 0.005 | 0.500 | 0.659 | 0.433 |
+
+**HALO-Net did not beat logistic regression, XGBoost, or LightGBM** on latent conflicts or on reported labels. At report rate 0.32, logistic regression's ROC-AUC on reported `y` is 0.750 and HALO-Net's `p_obs` is 0.637. The two-head model (`psi` 0.715) is within 0.01 of the single-head ablation (0.712) on `z_true`, so this run does not show that the reporting head recovers latent risk. Removing the self-exciting head drops reported-label ROC-AUC to 0.523, so that piece matters inside HALO-Net, and the resulting network is still behind the linear model.
+
+Report rate **1.0** (every latent event is reported): oracle 0.822, logistic regression 0.809 (skill 0.961), HALO-Net `psi` 0.786 (skill 0.889).
+
+Geographic hold-out, seed 0 only, neighbour cells dropped from training: at report rate 0.32, LightGBM ROC-AUC 0.660 and HALO-Net 0.612 (486 rows, 34 reported positives). At report rate 1.0, HALO-Net 0.769 and LightGBM 0.741 (486 rows, 96 positives). One geographic comparison favours HALO-Net. The under-reporting comparison does not.
+
+Figure: `experiments/results/hwc_shift_v2/sim_report032_roc_auc.png`.
+
+Conformal triage aimed at a no-alert miss rate of 0.10. On the report-rate 0.32 temporal test the realised miss rate was **0.136**, so the target was missed. Dispatch precision@10 was 0.300 and 71.7% of test rows were sent to verify.
+
+### Real tracks in the same run
+
+Weekly panels use lagged reports, calendar, and coordinates. Weather and GBIF are masked missing on these tracks. Thailand is season-resolution only and was not scored as a weekly forecast.
+
+| Track | Events used | Temporal test rows (positives) | Best model | Its ROC-AUC | HALO-Net `p_obs` |
+|---|---|---|---|---|---|
+| Akita Kumadas | 24933 | 2256 (839) | XGBoost | 0.893 | 0.861 ± 0.001 |
+| Parks Canada | 36516 | 2496 (620) | XGBoost | 0.930 | 0.923 ± 0.001 |
+| Dudhwa | 117 | 1256 (34) | Hotspot | 0.799 | 0.771 ± 0.011 |
+| Mudumu | 1127 | 810 (138) | Hotspot / persistence | 0.663 | 0.626 ± 0.041 |
+| Mudumalai | 418 | 156 (20) | Persistence | 0.660 | 0.587 ± 0.001 |
+| Karnataka leopard media | 244 | 880 (33) | Persistence | 0.498 | 0.487 ± 0.006 |
+
+On every real track in this table, a baseline is ahead of HALO-Net. Akita and Parks Canada are strongly predictable from recent history (persistence already above 0.86 and 0.92). Karnataka is at chance for every model. The Mudumalai number here is not the 0.727 logistic result in section 6: this run uses a different feature set and split (156 test rows, 20 positives).
+
+### Data that was downloaded, and data that was only scripted
+
+Downloaded and used: Mudumalai (DOI 10.17632/nfzgdcw8d4.1, CC BY 4.0), Dudhwa (DOI 10.7910/DVN/M0LZRI, CC0, no victim names), Karnataka leopard media via Zenodo 10.5061/dryad.4p7g1 (CC0, 244 rows with coordinates), Akita Kumadas CSV (CKAN CC BY 4.0, 24933 rows), Parks Canada incidents (Open Government Licence - Canada, 36516 rows, dates 2017-01-01 to 2021-12-31 in the file that the resource URL returned), Mudumu workbook (DOI 10.17632/5yjrm3vkj9.1, CC BY 4.0, 1127 attacks, conservancy and day, no coordinates), Thailand HEC workbook (DOI 10.17632/fgcxk9f5fw.1, CC BY 4.0, 341 events, year and season only). Checksums are in `data/processed/hwc_shift/fetch_log.json`.
+
+Not downloaded: Pretis et al. British Columbia zip (about 193 MB, CC BY 4.0, DOI 10.5281/zenodo.23913545), Namibia HEC archives (multi-gigabyte, Zenodo 15466231), MoveBench (landing page reachable; no redistributable licence confirmed, so no files saved), Florida FWC bear calls (hub search responded; no feature-layer extract and no CC licence re-read). Aggregate state-year Parliament tables were not parsed into a training file. The Poisson aggregate loss is implemented and was switched on during simulator training; it is not a fit to a government death table.
+
+### Extra limitations of this phase
+
+- HALO-Net, as trained on CPU with 5 epochs and hand-built features, lost to linear and tree baselines on the frozen simulator and on the real tracks above.
+- The 12 ablations move ROC-AUC by about 0.01 except removing the self-exciting head, which collapses reported-label discrimination. That is not evidence that each component helps.
+- Conformal risk control did not keep the miss rate at 0.10 on the simulator track.
+- IoT hardware remains a proposal.
+
 ## Licence
 
 Code: [MIT](LICENSE), copyright 2026 Mohamed Riyaz Ahamed. Data licences are separate and are listed above.
+
