@@ -1,0 +1,39 @@
+# Default experiment configuration — HWC multimodal risk forecasting
+project: hwc-risk-forecasting
+seed: 42
+
+window:
+  hours: 24
+  radius_km: 5.0
+
+modalities:
+  wildlife: true
+  environment: true
+  spatial: true
+  historical: true
+
+model:
+  wildlife_dim: 32
+  environment_dim: 16
+  spatial_dim: 16
+  historical_dim: 16
+  fusion_hidden: 64
+  dropout: 0.2
+  modality_dropout_p: 0.15
+
+train:
+  batch_size: 64
+  epochs: 30
+  lr: 0.001
+  weight_decay: 0.0001
+  val_fraction: 0.2
+
+evaluation:
+  metrics: [roc_auc, pr_auc, f1, precision, recall, ece]
+  ece_bins: 10
+  missing_modality_ablations:
+    - []
+    - [wildlife]
+    - [environment]
+    - [historical]
+    - [wildlife, environment]
