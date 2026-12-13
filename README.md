@@ -335,6 +335,98 @@ Not downloaded: Pretis et al. British Columbia zip (about 193 MB, CC BY 4.0, DOI
 - Conformal risk control did not keep the miss rate at 0.10 on the simulator track.
 - IoT hardware remains a proposal.
 
+## 10. Fair comparison and model-agnostic triage
+
+The paper claim for this phase is the HWC-Shift v2 benchmark plus one triage layer that can sit on any model's scores. HALO-Net is one candidate in that comparison. A tree model beating HALO-Net does not remove the benchmark or the triage result.
+
+### Triage
+
+`src/halo/triage.py` `run_triage` is the single entry point. It takes a score vector from persistence, the recency hotspot, logistic regression, LightGBM, XGBoost, the FT-Transformer, the STGCN-style network, or HALO-Net.
+
+1. Temperature scaling and isotonic regression are fit on the earlier 70% of calibration weeks. The map with the lower Brier score on the last 30% of calibration weeks is kept.
+2. On the simulator, a reporting-propensity model is fit only on calibration rows where the latent event `z` is 1, using distance to people. Latent score is `clip(p / rho)`. HALO-Net uses its own reporting head for `rho` instead. Real tracks have no latent labels, so this correction is not applied and triage is scored on reported incidents.
+3. The no-alert threshold is the largest score whose finite-sample miss bound `(1 + weighted misses) / (weighted positives + 1)` is at most alpha. The previous rule used the raw miss rate and then froze that threshold for the whole test block.
+4. Test weeks are scored in order. After 8 scored weeks and 20 reported positives, the original calibration block is dropped and the threshold is refit on a rolling 26-week window. Alpha is nudged each week by `gamma * (target - that week's miss rate)` and clipped to `[0.01, 0.50]`. Threshold updates use reported labels only. Latent `z` is used afterwards, to measure the miss rate.
+5. Geographic splits add domain-classifier weights `p(target) / p(source)`, clipped to `[0.25, 4]`, inside that same bound.
+6. The top `k` scores are alerts. Rows below the threshold are no-alert. Everything else, including the most uncertain no-alert rows, is verify.
+
+The v2 CPU run's realised miss rate of 0.136 used the frozen raw-rate threshold. The comparison of that rule with the bound and with the weekly update is in `experiments/results/hwc_shift_v3/triage_by_model.csv` and in `triage_fix` inside the JSON below.
+
+### Equal-budget protocol
+
+`python3 -m src.halo.fair_run --config experiments/configurations/halo_fair_cpu.yaml` gives every trainable model the same Optuna trial count and the same temporal validation block. HALO-Net early-stops on a monitor slice of the training weeks, so that validation block is not also the early-stopping set. The geographic hold-out refits the hyperparameters chosen on the temporal validation block. It does not get a second search. Metrics include a week-block bootstrap interval. The paired test compares HALO-Net with logistic regression on the simulator's latent labels.
+
+Real tracks receive NASA POWER lags for up to `max_power_cells` cell centres, Open-Meteo elevation, and lagged GBIF counts when the bounding box is small enough and the occurrence count is at most 2000. A skipped pull leaves the wildlife mask at 0. It is not filled with a fake count. Thailand stays out of the weekly table because the dates are seasons.
+
+### What this CPU config is
+
+`experiments/configurations/halo_fair_cpu.yaml`: 5 seeds, 6 Optuna trials, HALO-Net refit of 10 epochs with patience 3, trial fits of 3 epochs, ablation seed 0 for 8 epochs at learning rate 0.003. That is a longer fit than the 5-epoch smoke in section 9. It is not the T4 run.
+
+### Colab T4 and a 4 GB GTX 1650
+
+Open `notebooks/halo_full_colab.ipynb`.
+
+1. The first cell clones `cursor/hwc-forecast-pipeline-3c34` when it is running on Colab and the checkout is not already present.
+2. Install `requirements-colab.txt`. Do not install `requirements.txt` on a GPU machine: that file pins `torch==2.15.0+cpu`.
+3. Run `scripts/download_hwc_shift.py`.
+4. The foundation-model cell only reports whether `data/embeddings/<name>.npy` exists. It does not need credentials. Missing files stay missing.
+5. The Earth Engine cell is optional. It does not authenticate and it does not request AlphaEarth imagery.
+6. Set `CONFIG` to `experiments/configurations/halo_colab_t4.yaml` (40 epochs, 12 trials, widths 32 or 64) or to `experiments/configurations/halo_1650.yaml` (16 epochs, 6 trials, widths 16 or 32). HALO-Net trains one week at a time, which is the small-batch path for a 4 GB card.
+7. The last cell prints `results/halo_values.json`.
+
+### Results JSON
+
+The CPU command writes the same object to both of these paths:
+
+- `experiments/results/hwc_shift_v3/halo_values.json`
+- `results/halo_values.json`
+
+`main` rows, in order: Oracle `p_z`, Persistence, Recency hotspot, Logistic regression, LightGBM, XGBoost, TabPFN v2, FT-Transformer, STGCN, HALO-Net single head, HALO-Net. Columns: `t0_roc`, `t0_p10`, `t1_roc`, `t1_ap`, `t3_roc`, `t3_ece`, `miss`, `verify`.
+
+- T0 is the frozen simulator at report rate 0.32, temporal test, latent `z`. **SIMULATED**.
+- T1 is the Mudumalai temporal test, reported incidents.
+- T3 is the Akita temporal test, reported incidents.
+- `miss` and `verify` are the adaptive triage result on T0 against latent `z`.
+
+`ablation` has the 13 paper rows. `d_roc_t0` and `d_p10_t0` are T0. `d_ap_t1` is Mudumalai average precision. `d_ece` is Akita ECE. Each delta is the fixed-learning-rate model without that component, minus the fixed-learning-rate full model. A null cell was not run. TabPFN v2 stays null because it is not installed. Foundation-model tokens, both pretraining stages, corridor edges, and the media covariate were not run.
+
+`triage_fix` records, for logistic regression and HALO-Net, the legacy frozen-threshold miss, the single finite-sample threshold, and the adaptive latent miss.
+
+Figure 8 is `experiments/results/hwc_shift_v3/fig8_miss_and_precision.png` (miss rate against alpha, and precision at k). Per-seed tables are `metrics_by_seed.csv` and `triage_by_model.csv`.
+
+### Measured CPU results
+
+These numbers are from `experiments/configurations/halo_fair_cpu.yaml` after the triage bugfix below. They are not the Colab T4 run. T0 is **SIMULATED**.
+
+An intermediate execution marked every row uncertain, because all-zero uncertainty was treated as the top quantile, and the miss rate collapsed to 0. That execution was discarded. Constant uncertainty no longer moves a row from no-alert to verify. The tables below are the rerun.
+
+T0 temporal test, latent `z` (2592 rows, 804 latent positives). ROC-AUC is the mean over 5 seeds.
+
+| Model | ROC-AUC | Precision@10 | Adaptive latent miss | Verify fraction |
+|---|---|---|---|---|
+| Oracle `p_z` | 0.822 | 0.900 | — | — |
+| Logistic regression | 0.772 | 0.860 | 0.090 | 0.398 |
+| XGBoost | 0.761 | 0.660 | 0.099 | 0.387 |
+| LightGBM | 0.754 | 0.700 | 0.077 | 0.467 |
+| Hotspot | 0.712 | 0.300 | 0.095 | 0.463 |
+| HALO-Net, single head | 0.712 | 0.420 | 0.092 | 0.481 |
+| HALO-Net | 0.704 | 0.440 | 0.123 | 0.434 |
+| Persistence | 0.680 | 0.300 | 0.056 | 0.589 |
+| FT-Transformer | 0.675 | 0.720 | 0.068 | 0.592 |
+| STGCN | 0.673 | 0.580 | 0.086 | 0.518 |
+
+**Logistic regression beat HALO-Net** on T0 latent ROC-AUC (0.772 versus 0.704). The week-block paired difference, HALO-Net minus logistic regression, is −0.085 with a 95% interval [−0.104, −0.064]. On reported labels the same split is logistic regression 0.749 and HALO-Net `p_obs` 0.672. Geographic hold-out, 486 rows and 96 latent positives: logistic regression 0.760, HALO-Net 0.658.
+
+The section 9 smoke reported a no-alert miss rate of 0.136 for a 5-epoch HALO-Net with one frozen threshold. This fair run is a different fit, so that 0.136 is not recomputed on these scores. On these scores the old rule (one raw-rate threshold, frozen for the whole test block) has latent miss 0.166 for HALO-Net and 0.120 for logistic regression. The finite-sample bound, still as one threshold, moves those to 0.162 and 0.115. Refitting the bound every week, then dropping the original calibration block after 8 weeks and 20 reported positives, moves them to **0.123** and **0.090**. Logistic regression, XGBoost (0.099), LightGBM (0.077), and the single-head network (0.092) land at or under the 0.10 target. **HALO-Net does not** (0.123), at a verify fraction of 0.434.
+
+Mudumalai temporal test (T1, 156 rows, 20 positives): persistence 0.660, logistic regression 0.622, HALO-Net 0.598. Akita temporal test (T3, 2256 rows, 839 positives): logistic regression 0.892, XGBoost 0.887, LightGBM 0.884, HALO-Net 0.860. Parks Canada temporal: XGBoost 0.933, HALO-Net 0.920. Dudhwa temporal: hotspot 0.799, HALO-Net 0.767. Mudumu temporal: hotspot 0.663, HALO-Net 0.639. Karnataka temporal: LightGBM 0.574, HALO-Net 0.468, and every model is near chance.
+
+HALO-Net is ahead on two geographic splits with very few positives: Dudhwa, 314 rows and 4 positives, ROC-AUC 0.899; Mudumu, 135 rows and 8 positives, ROC-AUC 0.615. Those two counts are too small to treat as a result about the model.
+
+Fixed-learning-rate ablations, one seed, 8 epochs. Delta is the model without the component minus the full model. Removing the self-exciting head changes T0 latent ROC-AUC by −0.370. Removing the graph, the reporting head, ModDrop, or DANN changes it by about 0. The aggregate loss, removed, changes T0 ROC-AUC by +0.014, so that term did not help this fit. Foundation-model tokens, both pretraining stages, corridor edges, and a media covariate were not run; those JSON cells are null. TabPFN v2 was not installed.
+
+Weather and GBIF actually joined: Mudumalai 12 cells of NASA POWER and 1 GBIF record; Dudhwa 8 cells and 3 GBIF records; Akita 24 cells and 6 GBIF records; Karnataka 24 cells of POWER, GBIF skipped because the box spans 16.9 square degrees; Parks Canada 24 cells of POWER, no GBIF taxon list for that box; Mudumu has no coordinates, so weather and GBIF stay missing. Wildlife counts are lagged. Same-week occurrences are not features.
+
 ## Licence
 
 Code: [MIT](LICENSE), copyright 2026 Mohamed Riyaz Ahamed. Data licences are separate and are listed above.

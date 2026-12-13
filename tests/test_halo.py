@@ -101,6 +101,35 @@ def test_missing_mask_is_not_the_same_as_a_zero_feature():
     assert not torch.allclose(present["psi"], absent["psi"])
 
 
+def test_constant_uncertainty_does_not_delete_no_alerts():
+    scores = np.array([0.9, 0.8, 0.1, 0.05])
+    decision = triage(scores, np.zeros(4), tau=0.2, k=1)
+    assert int(decision["dispatch"].sum()) == 1
+    assert decision["no_alert"].tolist() == [False, False, True, True]
+    assert int(decision["verify"].sum()) == 1
+
+
+def test_crc_threshold_is_stricter_than_the_raw_miss_rate():
+    from src.halo.triage import legacy_empirical_tau, upper_miss_rate
+
+    y = np.array([1] * 10 + [0] * 10)
+    scores = np.array([0.95, 0.90, 0.50, 0.20, 0.15, 0.14, 0.13, 0.12, 0.11, 0.10] + [0.01] * 10)
+    raw = legacy_empirical_tau(y, scores, alpha=0.2)
+    crc = choose_tau(y, scores, alpha=0.2)
+    assert crc <= raw + 1e-12
+    assert upper_miss_rate(y, scores, crc) <= 0.2 + 1e-9
+    assert upper_miss_rate(y, scores, raw) > 0.2
+
+
+def test_crc_bound_is_at_most_alpha_on_the_calibration_scores():
+    from src.halo.triage import upper_miss_rate
+
+    y = np.array([1, 1, 0, 0, 1, 0, 0, 0])
+    scores = np.array([0.9, 0.4, 0.3, 0.2, 0.05, 0.1, 0.0, 0.15])
+    tau = choose_tau(y, scores, alpha=0.34)
+    assert upper_miss_rate(y, scores, tau) <= 0.34 + 1e-9
+
+
 def test_conformal_tau_respects_the_miss_budget_and_dispatch_size():
     y = np.array([1, 1, 0, 0, 1, 0, 0, 0])
     scores = np.array([0.9, 0.4, 0.3, 0.2, 0.05, 0.1, 0.0, 0.15])

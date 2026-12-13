@@ -1,6 +1,6 @@
 # Test cases
 
-`python3 -m pytest -q` on 13 December 2026: **24 passed** in 3.03 seconds. TC-01–TC-20 are the original pipeline. TC-22–TC-25 are HALO-Net. There is no TC-21.
+`python3 -m pytest -q` on 13 December 2026: **27 passed** in 3.66 seconds. TC-01–TC-20 are the original pipeline. TC-22–TC-28 are HALO-Net. There is no TC-21.
 
 | ID | Description | Input | Expected | Actual | Status |
 |---|---|---|---|---|---|
@@ -28,5 +28,8 @@
 | TC-23 | Reporting covariates stay out of the risk head | Two report vectors, same other inputs | `psi` identical and `rho` different | Assertion held | PASS |
 | TC-24 | A missing-modality mask is not a zero fill | Mask 0 versus an actual zero vector with mask 1 | Risk heads differ | Assertion held | PASS |
 | TC-25 | Conformal threshold and dispatch budget | 8 scores, alpha 0.34, k=2 | Calibration miss rate ≤ 0.34 and exactly 2 dispatches | Assertion held | PASS |
+| TC-26 | Finite-sample miss bound | 10 positives, alpha 0.20 | CRC threshold is at most the raw-rate threshold, and the bound at the CRC threshold is ≤ 0.20 while the raw threshold's bound is above 0.20 | Assertion held | PASS |
+| TC-27 | CRC bound on the calibration scores | 8 scores, alpha 0.34 | `(1 + misses) / (positives + 1)` at the chosen threshold is ≤ 0.34 | Assertion held | PASS |
+| TC-28 | Constant uncertainty does not erase no-alert | Scores `[0.9, 0.8, 0.1, 0.05]`, all-zero uncertainty, tau 0.2, k=1 | The two scores below 0.2 stay no-alert | Assertion held | PASS |
 
 Pytest names, in order: `test_normalise_constant_column_finite`, `test_modality_mask_zeros_wildlife`, `test_binary_metrics_range`, `test_ece_perfectly_calibrated_toy`, `test_predict_demo_schema`, `test_forecaster_forward_shape`, `test_config_has_required_keys`, `test_lag_features_exclude_the_target_week`, `test_label_changes_when_only_the_target_week_changes`, `test_temporal_gap_and_geographic_disjointness`, `test_scaler_and_imputer_use_train_only`, `test_ece_matches_hand_computed_value`, `test_temperature_scaling_reduces_nll_on_miscalibrated_logits`, `test_alert_ranking_precision_at_k`, `test_mask_zeros_missing_modality_embedding`, `test_training_reduces_loss_on_a_learnable_problem`, `test_real_incident_labels_follow_the_grid`, `test_label_source_switch_requires_a_path_for_real_records`, `test_configured_epochs_are_not_capped`, `test_readme_quotes_synthetic_rule_and_measured_auc`.

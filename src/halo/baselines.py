@@ -18,14 +18,14 @@ def hotspot_scores(hist_decay: np.ndarray, nbr_decay: np.ndarray) -> np.ndarray:
     return 0.7 * persistence_scores(hist_decay) + 0.3 * np.nan_to_num(np.asarray(nbr_decay, dtype=float), nan=0.0)
 
 
-def fit_logistic(x_train: np.ndarray, y_train: np.ndarray) -> LogisticRegression:
-    model = LogisticRegression(max_iter=400, solver="lbfgs", alpha=1.0)
+def fit_logistic(x_train: np.ndarray, y_train: np.ndarray, alpha: float = 1.0) -> LogisticRegression:
+    model = LogisticRegression(max_iter=400, solver="lbfgs", alpha=float(alpha))
     model.fit(x_train, y_train)
     return model
 
 
-def fit_lightgbm(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> LGBMClassifier:
-    model = LGBMClassifier(
+def fit_lightgbm(x_train: np.ndarray, y_train: np.ndarray, seed: int, **overrides) -> LGBMClassifier:
+    params = dict(
         n_estimators=80,
         learning_rate=0.08,
         num_leaves=15,
@@ -35,13 +35,15 @@ def fit_lightgbm(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> LGBMCla
         random_state=seed,
         verbose=-1,
     )
+    params.update(overrides)
+    model = LGBMClassifier(**params)
     model.fit(x_train, y_train)
     return model
 
 
-def fit_xgboost(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> XGBClassifier:
+def fit_xgboost(x_train: np.ndarray, y_train: np.ndarray, seed: int, **overrides) -> XGBClassifier:
     pos = max(1.0, float((y_train == 0).sum()) / max(1.0, float((y_train == 1).sum())))
-    model = XGBClassifier(
+    params = dict(
         n_estimators=80,
         max_depth=3,
         learning_rate=0.08,
@@ -55,6 +57,8 @@ def fit_xgboost(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> XGBClass
         n_jobs=2,
         verbosity=0,
     )
+    params.update(overrides)
+    model = XGBClassifier(**params)
     model.fit(x_train, y_train)
     return model
 
@@ -90,5 +94,5 @@ class STGCNStyle(nn.Module):
 
     def forward(self, x: torch.Tensor, nbr_hist: torch.Tensor) -> torch.Tensor:
         hidden = self.temporal(x)
-        hidden = hidden + self.spatial(hidden) * nbr_hist
+        hidden = hidden + self.spatial(hidden) * nbr_hist.unsqueeze(-1)
         return torch.sigmoid(self.head(hidden).squeeze(-1))

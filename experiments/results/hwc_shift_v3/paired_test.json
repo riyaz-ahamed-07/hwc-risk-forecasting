@@ -1,0 +1,8 @@
+{
+  "diff": -0.08535265419694019,
+  "ci_low": -0.10415596405123963,
+  "ci_high": -0.06439409559518892,
+  "comparison": "halo_minus_logistic_on_z",
+  "track": "T0_sim_report_0.32",
+  "label_note": "SIMULATED"
+}

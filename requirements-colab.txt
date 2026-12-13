@@ -1,0 +1,12 @@
+# GPU machines (Colab T4, GTX 1650). Do not install the CPU torch pin from requirements.txt.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+scipy==1.18.1
+matplotlib==3.11.2
+PyYAML==6.0.1
+pytest==9.2.0
+lightgbm==4.7.0
+xgboost==3.4.1
+openpyxl==3.1.5
+optuna==5.1.0

@@ -63,7 +63,7 @@ def fit_halo(
     torch.manual_seed(seed)
     work = frame.reset_index(drop=True)
     train = work["split"].to_numpy() == "train"
-    val = work["split"].to_numpy() == "val"
+    val = work["split"].to_numpy() == "monitor" if (work["split"] == "monitor").any() else work["split"].to_numpy() == "val"
     scaler = RunningScaler().fit(work.loc[train, sum(modality_cols, [])].to_numpy(dtype=float))
     arrays = []
     cursor = 0
@@ -93,6 +93,7 @@ def fit_halo(
     regions = work[region_col].astype(str).to_numpy() if region_col and region_col in work.columns else np.array(["one"] * len(work))
     region_names = sorted(set(regions[train].tolist()))
     region_index = {name: i for i, name in enumerate(region_names)}
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = HaloNet(
         modality_dims=[len(cols) for cols in modality_cols],
         report_dim=len(report_cols),
@@ -104,7 +105,7 @@ def fit_halo(
         use_graph=flags.get("use_graph", True),
         use_dann=flags.get("use_dann", True),
         use_aux=flags.get("use_aux", True),
-    )
+    ).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     weeks = pd_timestamp(work["week_start"])
     cells = work["cell_id"].astype(str).to_numpy()
@@ -116,12 +117,12 @@ def fit_halo(
         model.train()
         opt.zero_grad()
         pred = _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, neighbors, train)
-        target = torch.from_numpy(y[train])
+        target = torch.from_numpy(y[train]).to(device)
         loss = focal_bce(pred["p_obs"], target, gamma=gamma if flags.get("use_focal", True) else 0.0)
         if flags.get("use_aux", True):
-            loss = loss + 0.1 * nn.functional.mse_loss(pred["aux"], torch.from_numpy(hist_own[train]))
+            loss = loss + 0.1 * nn.functional.mse_loss(pred["aux"], torch.from_numpy(hist_own[train]).to(device))
         if flags.get("use_dann", True) and len(region_names) > 1:
-            domain_y = torch.tensor([region_index.get(r, 0) for r in regions[train]], dtype=torch.long)
+            domain_y = torch.tensor([region_index.get(r, 0) for r in regions[train]], dtype=torch.long, device=device)
             loss = loss + 0.1 * nn.functional.cross_entropy(pred["domain_logits"], domain_y)
         if flags.get("use_aggregate", True):
             loss = loss + aggregate_weight * poisson_group_nll(pred["p_obs"], target, groups[train])
@@ -129,8 +130,11 @@ def fit_halo(
         opt.step()
         model.eval()
         with torch.no_grad():
-            val_pred = _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, neighbors, val)
-            val_loss = float(focal_bce(val_pred["p_obs"], torch.from_numpy(y[val]), gamma=0.0).item()) if val.any() else float("inf")
+            if val.any():
+                val_pred = _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, neighbors, val)
+                val_loss = float(focal_bce(val_pred["p_obs"], torch.from_numpy(y[val]).to(device), gamma=0.0).item())
+            else:
+                val_loss = float("inf")
         if val_loss < best_val - 1e-5:
             best_val = val_loss
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -143,7 +147,7 @@ def fit_halo(
     model.eval()
     with torch.no_grad():
         full = _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, neighbors, np.ones(len(work), dtype=bool))
-    out = {key: full[key].numpy() for key in ("psi", "rho", "p_obs")}
+    out = {key: full[key].detach().cpu().numpy() for key in ("psi", "rho", "p_obs")}
     return model, scaler, out
 
 
@@ -153,6 +157,7 @@ def pd_timestamp(values):
 
 
 def _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, neighbors, selected) -> dict[str, torch.Tensor]:
+    device = next(model.parameters()).device
     chosen = np.where(selected)[0]
     buckets: dict[str, list[int]] = {}
     for row in chosen:
@@ -160,13 +165,13 @@ def _run_weeks(model, arrays, mask, hist_own, hist_nbr, report, cells, weeks, ne
     pieces = {key: [] for key in ("psi", "rho", "p_obs", "aux", "domain_logits")}
     order = []
     for week, rows in buckets.items():
-        mods = [torch.from_numpy(arr[rows]) for arr in arrays]
+        mods = [torch.from_numpy(arr[rows]).to(device) for arr in arrays]
         out = model.forward_week(
             mods,
-            torch.from_numpy(mask[rows]),
-            torch.from_numpy(hist_own[rows, None]),
-            torch.from_numpy(hist_nbr[rows, None]),
-            torch.from_numpy(report[rows]),
+            torch.from_numpy(mask[rows]).to(device),
+            torch.from_numpy(hist_own[rows, None]).to(device),
+            torch.from_numpy(hist_nbr[rows, None]).to(device),
+            torch.from_numpy(report[rows]).to(device),
             [str(cells[i]) for i in rows],
             neighbors,
         )
