@@ -1,0 +1,43 @@
+{
+  "run_name": "western_ghats_simulated",
+  "label_source": "simulated",
+  "label_is_synthetic": true,
+  "n_rows": 13216,
+  "n_cells": 32,
+  "n_positive": 2240,
+  "positive_rate": 0.1694915254237288,
+  "week_min": "2016-02-01",
+  "week_max": "2023-12-25",
+  "species": [
+    "elephant",
+    "leopard",
+    "tiger",
+    "boar"
+  ],
+  "epochs": 20,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "split_counts": {
+    "test_geographic": 498,
+    "test_temporal": 2158,
+    "train": 6760,
+    "unused": 2188,
+    "val": 1612
+  },
+  "holdout_cells": [
+    "c04_06",
+    "c07_06",
+    "c07_07",
+    "c09_03",
+    "c09_06",
+    "c14_00"
+  ],
+  "elapsed_seconds": 15.2,
+  "scaler_mean_fitted_on": "train",
+  "temperature_fitted_on": "validation"
+}

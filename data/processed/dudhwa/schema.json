@@ -1,0 +1,62 @@
+{
+  "unit": "grid cell x week",
+  "forecast_horizon_days": 7,
+  "label_column": "label",
+  "label_is_synthetic": false,
+  "label_source": "real",
+  "feature_groups": {
+    "wildlife": [
+      "wl_tiger_lag1",
+      "wl_tiger_roll4"
+    ],
+    "environment": [
+      "env_t2m_lag1",
+      "env_t2m_roll4",
+      "env_rain_lag1",
+      "env_rain_roll4",
+      "env_rh_lag1",
+      "env_rh_roll4",
+      "env_ws_lag1",
+      "env_ws_roll4",
+      "env_week_sin",
+      "env_week_cos"
+    ],
+    "spatial": [
+      "sp_lat",
+      "sp_lon",
+      "sp_elevation_m",
+      "sp_dist_populated_km"
+    ],
+    "historical": [
+      "hist_label_lag1",
+      "hist_label_roll4",
+      "hist_weeks_since"
+    ]
+  },
+  "forbidden_feature_prefixes": [
+    "tw_"
+  ],
+  "lookback_weeks": 4,
+  "hist_cap_weeks": 52,
+  "species": [
+    "tiger"
+  ],
+  "n_rows": 6288,
+  "n_cells": 8,
+  "week_min": "2003-03-17",
+  "week_max": "2018-04-02",
+  "positive_rate": 0.015267175572519083,
+  "n_positive": 96,
+  "grid": {
+    "lat_min": 27.55,
+    "lat_max": 28.8,
+    "lon_min": 79.7,
+    "lon_max": 81.25,
+    "cell_deg": 0.5,
+    "date_start": "2003-02-17",
+    "date_end": "2018-04-08",
+    "cell_eligibility_end": "2018-04-08",
+    "cell_eligibility_fallback": false
+  },
+  "label_rule": "REAL INCIDENT LABELS from data/casestudies/dudhwa_incidents.csv. These rows are incident indicators, not the simulator. Unmatched incidents outside the grid: 0."
+}

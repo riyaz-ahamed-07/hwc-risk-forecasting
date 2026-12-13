@@ -1,0 +1,101 @@
+{
+  "mudumalai": {
+    "power": {
+      "cells_requested": 12,
+      "cells_with_weather": 12,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": true,
+      "records": 1,
+      "skipped": ""
+    },
+    "elevation": {
+      "cells": 12,
+      "skipped": ""
+    }
+  },
+  "dudhwa": {
+    "power": {
+      "cells_requested": 8,
+      "cells_with_weather": 8,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": true,
+      "records": 3,
+      "skipped": ""
+    },
+    "elevation": {
+      "cells": 8,
+      "skipped": ""
+    }
+  },
+  "karnataka_leopard": {
+    "power": {
+      "cells_requested": 24,
+      "cells_with_weather": 24,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": false,
+      "records": 0,
+      "skipped": "bbox span 16.9 is too large for an occurrence pull"
+    },
+    "elevation": {
+      "cells": 80,
+      "skipped": ""
+    }
+  },
+  "akita": {
+    "power": {
+      "cells_requested": 24,
+      "cells_with_weather": 24,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": true,
+      "records": 6,
+      "skipped": ""
+    },
+    "elevation": {
+      "cells": 47,
+      "skipped": ""
+    }
+  },
+  "parks_canada": {
+    "power": {
+      "cells_requested": 24,
+      "cells_with_weather": 24,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": false,
+      "records": 0,
+      "skipped": "no taxon list for this bbox"
+    },
+    "elevation": {
+      "cells": 48,
+      "skipped": ""
+    }
+  },
+  "thailand_hec": {
+    "skipped": "season resolution only"
+  },
+  "mudumu": {
+    "power": {
+      "cells_requested": 0,
+      "cells_with_weather": 0,
+      "skipped": "no coordinates"
+    },
+    "gbif": {
+      "queried": false,
+      "records": 0,
+      "skipped": "no coordinates"
+    },
+    "elevation": {
+      "cells": 0,
+      "skipped": "no coordinates"
+    }
+  }
+}

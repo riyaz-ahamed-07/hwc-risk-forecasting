@@ -1,0 +1,71 @@
+{
+  "unit": "grid cell x week",
+  "forecast_horizon_days": 7,
+  "label_column": "label",
+  "label_is_synthetic": true,
+  "label_source": "simulated",
+  "feature_groups": {
+    "wildlife": [
+      "wl_elephant_lag1",
+      "wl_leopard_lag1",
+      "wl_tiger_lag1",
+      "wl_boar_lag1",
+      "wl_elephant_roll4",
+      "wl_leopard_roll4",
+      "wl_tiger_roll4",
+      "wl_boar_roll4"
+    ],
+    "environment": [
+      "env_t2m_lag1",
+      "env_t2m_roll4",
+      "env_rain_lag1",
+      "env_rain_roll4",
+      "env_rh_lag1",
+      "env_rh_roll4",
+      "env_ws_lag1",
+      "env_ws_roll4",
+      "env_week_sin",
+      "env_week_cos"
+    ],
+    "spatial": [
+      "sp_lat",
+      "sp_lon",
+      "sp_elevation_m",
+      "sp_dist_populated_km"
+    ],
+    "historical": [
+      "hist_label_lag1",
+      "hist_label_roll4",
+      "hist_weeks_since"
+    ]
+  },
+  "forbidden_feature_prefixes": [
+    "tw_"
+  ],
+  "lookback_weeks": 4,
+  "hist_cap_weeks": 52,
+  "species": [
+    "elephant",
+    "leopard",
+    "tiger",
+    "boar"
+  ],
+  "n_rows": 13216,
+  "n_cells": 32,
+  "week_min": "2016-02-01",
+  "week_max": "2023-12-25",
+  "positive_rate": 0.1694915254237288,
+  "n_positive": 2240,
+  "grid": {
+    "lat_min": 8.0,
+    "lat_max": 15.5,
+    "lon_min": 74.0,
+    "lon_max": 78.0,
+    "cell_deg": 0.5,
+    "date_start": "2016-01-01",
+    "date_end": "2023-12-31",
+    "cell_eligibility_end": "2020-12-31",
+    "cell_eligibility_fallback": false
+  },
+  "label_rule": "SYNTHETIC LABELS \u2014 these are not observed human-wildlife conflict incidents. No open HWC incident table was used. For each grid cell and target week t the simulator draws y_t ~ Bernoulli(sigmoid(eta_t)), where eta_t = intercept + coef_log_wildlife * log(1 + wildlife_count_t) + coef_rainfall_per_50mm * (rain_mm_t / 50) + coef_monsoon * monsoon_t + coef_human * human_t + coef_interaction * log(1 + wildlife_count_t) * human_t + Normal(0, noise_std). wildlife_count_t is the sum of retained GBIF occurrence counts of the configured species in that cell during week t. rain_mm_t is NASA POWER rainfall summed over week t. monsoon_t is 1 when the Monday of week t falls in June\u2013October. human_t = exp(-distance_to_nearest_populated_place_km / human_distance_scale_km), using Natural Earth populated places. The Normal noise and the Bernoulli draw are seeded per cell-week from simulator.seed so the labels do not depend on row order. Coefficients used: intercept=-2.4, coef_log_wildlife=1.1, coef_rainfall_per_50mm=0.35, coef_monsoon=0.4, coef_human=1.2, coef_interaction=0.8, noise_std=0.7, human_distance_scale_km=20, seed=2026. Model features never include wildlife_count_t, rain_mm_t, monsoon_t, eta_t, or the noise. They use only lags from weeks before t, the calendar of week t, and static spatial fields. To swap in real incidents later, set labels.source to real and labels.path to a CSV with either (cell_id, week_start, label), (cell_id, week_start) for positive incidents, or (latitude, longitude, date) for positive incidents. Rebuild the table; do not retrain on the synthetic column."
+}

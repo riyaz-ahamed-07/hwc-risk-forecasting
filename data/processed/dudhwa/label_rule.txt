@@ -1,0 +1,1 @@
+REAL INCIDENT LABELS from data/casestudies/dudhwa_incidents.csv. These rows are incident indicators, not the simulator. Unmatched incidents outside the grid: 0.

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "akita_kumadas",
+    "file": "akita.csv",
+    "url": "https://ckan.pref.akita.lg.jp/dataset/f801a10f-f076-47e4-b5a6-0bb5569639e0/resource/0678f9b3-4bf7-4212-9c0e-c0cb9b09b3cf/download/050008_kumadas.csv",
+    "licence": "CC BY 4.0",
+    "doi": "",
+    "note": "Akita Prefecture Kumadas. Licence from the CKAN package metadata.",
+    "ok": true,
+    "cached": true,
+    "nbytes": 4789120,
+    "sha256": "f14bc0bbab841cad1e6a1b6d2d2155151534fc156e055e1fd9caf0612ae1bd07"
+  },
+  {
+    "name": "thailand_hec",
+    "file": "thailand_hec.xlsx",
+    "url": "https://data.mendeley.com/public-files/datasets/fgcxk9f5fw/files/582f0392-dd7b-440c-916e-122826174af3/file_downloaded",
+    "licence": "CC BY 4.0",
+    "doi": "10.17632/fgcxk9f5fw.1",
+    "note": "Season and year, not a calendar day. Not used as a weekly forecast label.",
+    "ok": true,
+    "cached": true,
+    "nbytes": 64823,
+    "sha256": "2ff4a1dc0ee871a62c809586ca488d87cfe378f2ff61cbcae32d65c3ddfa3e6f"
+  },
+  {
+    "name": "mudumu",
+    "file": "carnivore_attack_incidents.xlsx",
+    "url": "https://data.mendeley.com/public-api/datasets/5yjrm3vkj9",
+    "licence": "CC BY 4.0",
+    "doi": "10.17632/5yjrm3vkj9.1",
+    "note": "Conservancy and day. No coordinates in the workbook.",
+    "ok": true,
+    "cached": true,
+    "nbytes": 100044,
+    "sha256": "64b906af3e450720398e1c0b884a6fe87ab1ab16204ac1e93a859ad51de6873e"
+  },
+  {
+    "name": "karnataka_leopard",
+    "file": "karnataka_leopard.zip",
+    "url": "https://zenodo.org/api/records/4933987/files/LeopardMediaReports_Spreadsheets.zip/content",
+    "licence": "CC0",
+    "doi": "10.5061/dryad.4p7g1",
+    "note": "Zenodo mirror of the Dryad leopard media-report archive.",
+    "ok": true,
+    "cached": true,
+    "nbytes": 328012,
+    "sha256": "742c635f5180be398ff5790955bdfe8bc018faced1aa7ef10270224de330fc1e"
+  },
+  {
+    "name": "parks_canada",
+    "file": "parks_canada_incidents.csv",
+    "url": "https://open.canada.ca/data/dataset/743a0b4a-9e33-4b12-981a-9f9fd3dd1680/resource/eaadb900-e1e5-4844-9617-4b8d76f0ea80/download/pca-human-wildlife-coexistence-incidents-detailed-records.csv",
+    "licence": "Open Government Licence - Canada",
+    "doi": "",
+    "note": "English incident extract returned by the open.canada.ca resource URL.",
+    "ok": true,
+    "cached": true,
+    "nbytes": 5870739,
+    "sha256": "beba27428509bec35f414e57b4f95311e71e8b297961663aab29bc41b909e912"
+  },
+  {
+    "name": "pretis_bc",
+    "url": "https://zenodo.org/records/23913545",
+    "licence": "CC BY 4.0",
+    "doi": "10.5281/zenodo.23913545",
+    "ok": false,
+    "error": "Replication zip is about 193 MB. The loader is not pointed at a local extract because the zip was not downloaded."
+  },
+  {
+    "name": "namibia_hec_patrick",
+    "url": "https://zenodo.org/records/15466231",
+    "licence": "CC BY 4.0",
+    "doi": "10.5281/zenodo.15466231",
+    "ok": false,
+    "error": "Record metadata lists multi-gigabyte archives. Not downloaded."
+  },
+  {
+    "name": "movebench",
+    "url": "https://data.csail.mit.edu/movebench/",
+    "ok": false,
+    "licence_check": "page reachable; no CC licence string found in the first response",
+    "error": "Dataset not downloaded. Licence was not confirmed as a redistributable open licence from the landing page."
+  },
+  {
+    "name": "florida_fwc_bear_calls",
+    "url": "https://geodata.myfwc.com/datasets/black-bear-related-calls-in-florida/about",
+    "ok": false,
+    "licence_check": "Hub search responded. No feature-layer extract was downloaded, and the hub terms were not re-read as a CC licence.",
+    "error": "Loader expects a future ArcGIS FeatureServer extract. No rows were saved."
+  }
+]

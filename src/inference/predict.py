@@ -16,14 +16,16 @@ from src.preprocessing.pipeline import apply_modality_mask, normalise_features
 
 
 def predict_demo(config_path: str | None = None) -> dict[str, Any]:
+    """Schema smoke test on Gaussian noise. This is not the research experiment."""
     cfg = load_config(config_path)
     mcfg = cfg["model"]
+    dims = (8, 4, 4, 4)
     batch = build_demo_batch(
         batch_size=4,
-        wildlife_dim=mcfg["wildlife_dim"],
-        environment_dim=mcfg["environment_dim"],
-        spatial_dim=mcfg["spatial_dim"],
-        historical_dim=mcfg["historical_dim"],
+        wildlife_dim=dims[0],
+        environment_dim=dims[1],
+        spatial_dim=dims[2],
+        historical_dim=dims[3],
         seed=int(cfg.get("seed", 42)),
     )
     features = {
@@ -35,11 +37,12 @@ def predict_demo(config_path: str | None = None) -> dict[str, Any]:
     features = apply_modality_mask(features, batch["modality_mask"])
 
     model = HWCRiskForecaster(
-        wildlife_dim=mcfg["wildlife_dim"],
-        environment_dim=mcfg["environment_dim"],
-        spatial_dim=mcfg["spatial_dim"],
-        historical_dim=mcfg["historical_dim"],
-        fusion_hidden=mcfg["fusion_hidden"],
+        wildlife_dim=dims[0],
+        environment_dim=dims[1],
+        spatial_dim=dims[2],
+        historical_dim=dims[3],
+        emb_dim=int(mcfg["emb_dim"]),
+        fusion_hidden=int(mcfg["fusion_hidden"]),
         dropout=0.0,
         modality_dropout_p=0.0,
     )
@@ -57,7 +60,7 @@ def predict_demo(config_path: str | None = None) -> dict[str, Any]:
         "risk_scores": probs.tolist(),
         "n_samples": int(len(probs)),
         "schema": ["risk_score ∈ [0,1] per sample"],
-        "note": "Demo synthetic inputs — replace with aligned field data for experiments.",
+        "note": "Smoke test on Gaussian noise. Research runs use python -m src.experiments.run.",
     }
 
 

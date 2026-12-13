@@ -1,0 +1,123 @@
+{
+  "project": "hwc-risk-forecasting",
+  "run_name": "mudumalai_real_raids",
+  "seed": 42,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paths": {
+    "raw_dir": "data/raw/mudumalai",
+    "processed_dir": "data/processed/mudumalai",
+    "results_dir": "experiments/results/mudumalai"
+  },
+  "study": {
+    "name": "Mudumalai Tiger Reserve crop-raiding landscape, Nilgiris, Tamil Nadu",
+    "lat_min": 11.5,
+    "lat_max": 11.65,
+    "lon_min": 76.45,
+    "lon_max": 76.8,
+    "cell_deg": 0.05,
+    "date_start": "2006-11-13",
+    "date_end": "2008-03-23",
+    "cell_source": "incidents",
+    "cell_eligibility_end": "2008-03-23",
+    "min_cells": 2,
+    "allow_empty_occurrences": true
+  },
+  "species": [
+    {
+      "code": "elephant",
+      "scientific_name": "Elephas maximus",
+      "gbif_taxon_key": 5219461
+    }
+  ],
+  "window": {
+    "horizon_days": 7,
+    "lookback_weeks": 4,
+    "gap_weeks": 4,
+    "hist_cap_weeks": 52,
+    "week_start": "monday"
+  },
+  "modalities": {
+    "wildlife": true,
+    "environment": true,
+    "spatial": true,
+    "historical": true
+  },
+  "labels": {
+    "source": "real",
+    "path": "data/casestudies/mudumalai_incidents.csv",
+    "simulator": {
+      "seed": 0,
+      "intercept": 0,
+      "coef_log_wildlife": 0,
+      "coef_rainfall_per_50mm": 0,
+      "coef_monsoon": 0,
+      "coef_human": 0,
+      "coef_interaction": 0,
+      "noise_std": 0,
+      "human_distance_scale_km": 20
+    }
+  },
+  "split": {
+    "val_fraction": 0.15,
+    "test_fraction": 0.2,
+    "geo_holdout_fraction": 0.2
+  },
+  "model": {
+    "emb_dim": 16,
+    "fusion_hidden": 32,
+    "dropout": 0.1,
+    "modality_dropout_p": 0.15
+  },
+  "baselines": {
+    "logistic": {
+      "max_iter": 400
+    },
+    "hist_gb": {
+      "max_iter": 80,
+      "max_depth": 3,
+      "learning_rate": 0.08,
+      "min_samples_leaf": 20
+    }
+  },
+  "train": {
+    "batch_size": 128,
+    "epochs": 25,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "early_stopping_patience": 5,
+    "epochs_ran_max": 25
+  },
+  "evaluation": {
+    "ece_bins": 10,
+    "mc_dropout_passes": 10,
+    "missing_modality_ablations": [
+      [],
+      [
+        "wildlife"
+      ],
+      [
+        "environment"
+      ],
+      [
+        "spatial"
+      ],
+      [
+        "historical"
+      ]
+    ]
+  },
+  "alerts": {
+    "k": [
+      10,
+      25,
+      50
+    ],
+    "uncertainty_quantile": 0.75
+  }
+}

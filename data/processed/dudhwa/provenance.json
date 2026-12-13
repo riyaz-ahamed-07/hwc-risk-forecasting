@@ -1,0 +1,113 @@
+{
+  "label_source": "real",
+  "label_is_synthetic": false,
+  "label_rule": "REAL INCIDENT LABELS from data/casestudies/dudhwa_incidents.csv. These rows are incident indicators, not the simulator. Unmatched incidents outside the grid: 0.",
+  "n_rows": 6288,
+  "n_cells": 8,
+  "n_positive": 96,
+  "positive_rate": 0.015267175572519083,
+  "week_min": "2003-03-17",
+  "week_max": "2018-04-02",
+  "raw_manifest": {
+    "fetched_at_utc": "2026-12-13T07:55:30+00:00",
+    "sources": {
+      "gbif": {
+        "name": "GBIF Occurrence Search API",
+        "url": "https://api.gbif.org/v1/occurrence/search",
+        "terms_url": "https://www.gbif.org/terms",
+        "citation_note": "Records were retrieved from the GBIF occurrence search API. This is not a DOI-registered GBIF download. Each record keeps the licence chosen by its publisher (see licence_histogram). Cite GBIF and the contributing dataset keys.",
+        "geometry_wkt": "POLYGON((79.7 27.55, 81.25 27.55, 81.25 28.8, 79.7 28.8, 79.7 27.55))",
+        "event_date_query": "2003-02-17,2018-04-08",
+        "complete_weeks": {
+          "first_monday": "2003-02-17",
+          "last_sunday": "2018-04-08"
+        },
+        "per_species": [
+          {
+            "code": "tiger",
+            "scientific_name": "Panthera tigris",
+            "gbif_taxon_key": 5219416,
+            "api_count": 1,
+            "downloaded": 1,
+            "retained": 1,
+            "dropped_basis_of_record": 0,
+            "dropped_incomplete_or_out_of_week_range": 0,
+            "dropped_country": 0,
+            "query": {
+              "taxonKey": 5219416,
+              "geometry": "POLYGON((79.7 27.55, 81.25 27.55, 81.25 28.8, 79.7 28.8, 79.7 27.55))",
+              "hasCoordinate": "true",
+              "hasGeospatialIssue": "false",
+              "eventDate": "2003-02-17,2018-04-08",
+              "limit": 300
+            },
+            "queried_at_utc": "2026-12-13T07:55:30+00:00"
+          }
+        ],
+        "rows_before_dedup": 1,
+        "rows_retained": 1,
+        "licence_histogram": {
+          "http://creativecommons.org/licenses/by-nc/4.0/legalcode": 1
+        },
+        "dataset_keys": [
+          "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
+        ],
+        "basis_of_record_kept": [
+          "HUMAN_OBSERVATION",
+          "MACHINE_OBSERVATION",
+          "MATERIAL_SAMPLE",
+          "OBSERVATION",
+          "OCCURRENCE"
+        ]
+      },
+      "nasa_power": {
+        "name": "NASA POWER Daily Point API",
+        "url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+        "docs": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+        "referencing": "https://power.larc.nasa.gov/docs/referencing/",
+        "parameters": [
+          "T2M",
+          "PRECTOTCORR",
+          "RH2M",
+          "WS2M"
+        ],
+        "community": "AG",
+        "time_standard": "UTC",
+        "start": "20030217",
+        "end": "20180408",
+        "n_cells": 8,
+        "api_versions": [
+          "v2.10.5"
+        ],
+        "licence": "CC BY 4.0",
+        "licence_note": "NASA POWER documents the dataset as CC BY 4.0 and asks users to cite the project.",
+        "reference": "The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science Division.",
+        "queried_at_utc": "2026-12-13T07:55:38+00:00"
+      },
+      "elevation": {
+        "name": "Open-Meteo Elevation API",
+        "url": "https://api.open-meteo.com/v1/elevation",
+        "docs": "https://open-meteo.com/en/docs/elevation-api",
+        "dem": "Copernicus DEM 2021 GLO-90",
+        "doi": "10.5270/ESA-c5d3d65",
+        "attribution": "Elevation was retrieved from the Open-Meteo Elevation API, which serves the Copernicus DEM GLO-90. Cite Copernicus DEM (DOI 10.5270/ESA-c5d3d65) and Open-Meteo.",
+        "n_cells": 8,
+        "queried_at_utc": "2026-12-13T07:55:38+00:00"
+      },
+      "populated_places": {
+        "name": "Natural Earth 1:50m populated places",
+        "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_populated_places_simple.geojson",
+        "version": "v5.1.2",
+        "terms_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+        "licence": "public domain",
+        "licence_note": "Natural Earth states that its raster and vector data are in the public domain. Optional credit: Made with Natural Earth.",
+        "n_places_in_buffer": 6,
+        "buffer_deg": 2.0,
+        "queried_at_utc": "2026-12-13T07:55:38+00:00"
+      }
+    },
+    "cell_eligibility_fallback": false,
+    "cell_eligibility_end": "incident_cells",
+    "n_cells": 8
+  }
+}

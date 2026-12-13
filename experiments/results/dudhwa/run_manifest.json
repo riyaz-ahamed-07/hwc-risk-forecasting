@@ -1,0 +1,36 @@
+{
+  "run_name": "dudhwa_real_attacks",
+  "label_source": "real",
+  "label_is_synthetic": false,
+  "n_rows": 6288,
+  "n_cells": 8,
+  "n_positive": 96,
+  "positive_rate": 0.015267175572519083,
+  "week_min": "2003-03-17",
+  "week_max": "2018-04-02",
+  "species": [
+    "tiger"
+  ],
+  "epochs": 15,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "split_counts": {
+    "test_geographic": 314,
+    "test_temporal": 942,
+    "train": 3018,
+    "unused": 1306,
+    "val": 708
+  },
+  "holdout_cells": [
+    "c01_02",
+    "c01_03"
+  ],
+  "elapsed_seconds": 8.0,
+  "scaler_mean_fitted_on": "train",
+  "temperature_fitted_on": "validation"
+}
