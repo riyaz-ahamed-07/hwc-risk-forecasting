@@ -1,10 +1,48 @@
-# Default experiment configuration — HWC multimodal risk forecasting
+# Western Ghats benchmark. Conflict labels are synthetic (see labels.simulator).
 project: hwc-risk-forecasting
+run_name: western_ghats_simulated
 seed: 42
+seeds: [0, 1, 2, 3, 4]
+
+paths:
+  raw_dir: data/raw/main
+  processed_dir: data/processed/main
+  results_dir: experiments/results
+
+study:
+  name: "Western Ghats of Kerala, Tamil Nadu and Karnataka"
+  lat_min: 8.0
+  lat_max: 15.5
+  lon_min: 74.0
+  lon_max: 78.0
+  cell_deg: 0.5
+  date_start: "2016-01-01"
+  date_end: "2023-12-31"
+  cell_source: occurrences
+  cell_eligibility_end: "2020-12-31"
+  min_cells: 12
+  allow_empty_occurrences: false
+
+species:
+  - code: elephant
+    scientific_name: "Elephas maximus"
+    gbif_taxon_key: 5219461
+  - code: leopard
+    scientific_name: "Panthera pardus"
+    gbif_taxon_key: 5219436
+  - code: tiger
+    scientific_name: "Panthera tigris"
+    gbif_taxon_key: 5219416
+  - code: boar
+    scientific_name: "Sus scrofa"
+    gbif_taxon_key: 7705930
 
 window:
-  hours: 24
-  radius_km: 5.0
+  horizon_days: 7
+  lookback_weeks: 4
+  gap_weeks: 4
+  hist_cap_weeks: 52
+  week_start: monday
 
 modalities:
   wildlife: true
@@ -12,28 +50,57 @@ modalities:
   spatial: true
   historical: true
 
+labels:
+  source: simulated
+  path: null
+  simulator:
+    seed: 2026
+    intercept: -2.4
+    coef_log_wildlife: 1.1
+    coef_rainfall_per_50mm: 0.35
+    coef_monsoon: 0.40
+    coef_human: 1.2
+    coef_interaction: 0.80
+    noise_std: 0.70
+    human_distance_scale_km: 20
+
+split:
+  val_fraction: 0.15
+  test_fraction: 0.20
+  geo_holdout_fraction: 0.20
+
 model:
-  wildlife_dim: 32
-  environment_dim: 16
-  spatial_dim: 16
-  historical_dim: 16
-  fusion_hidden: 64
-  dropout: 0.2
+  emb_dim: 16
+  fusion_hidden: 32
+  dropout: 0.10
   modality_dropout_p: 0.15
 
+baselines:
+  logistic:
+    max_iter: 400
+  hist_gb:
+    max_iter: 80
+    max_depth: 3
+    learning_rate: 0.08
+    min_samples_leaf: 20
+
 train:
-  batch_size: 64
-  epochs: 30
+  batch_size: 256
+  epochs: 20
   lr: 0.001
   weight_decay: 0.0001
-  val_fraction: 0.2
+  early_stopping_patience: 5
 
 evaluation:
-  metrics: [roc_auc, pr_auc, f1, precision, recall, ece]
   ece_bins: 10
+  mc_dropout_passes: 10
   missing_modality_ablations:
     - []
     - [wildlife]
     - [environment]
+    - [spatial]
     - [historical]
-    - [wildlife, environment]
+
+alerts:
+  k: [10, 25, 50, 100]
+  uncertainty_quantile: 0.75

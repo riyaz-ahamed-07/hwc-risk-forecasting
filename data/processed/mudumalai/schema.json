@@ -1,0 +1,62 @@
+{
+  "unit": "grid cell x week",
+  "forecast_horizon_days": 7,
+  "label_column": "label",
+  "label_is_synthetic": false,
+  "label_source": "real",
+  "feature_groups": {
+    "wildlife": [
+      "wl_elephant_lag1",
+      "wl_elephant_roll4"
+    ],
+    "environment": [
+      "env_t2m_lag1",
+      "env_t2m_roll4",
+      "env_rain_lag1",
+      "env_rain_roll4",
+      "env_rh_lag1",
+      "env_rh_roll4",
+      "env_ws_lag1",
+      "env_ws_roll4",
+      "env_week_sin",
+      "env_week_cos"
+    ],
+    "spatial": [
+      "sp_lat",
+      "sp_lon",
+      "sp_elevation_m",
+      "sp_dist_populated_km"
+    ],
+    "historical": [
+      "hist_label_lag1",
+      "hist_label_roll4",
+      "hist_weeks_since"
+    ]
+  },
+  "forbidden_feature_prefixes": [
+    "tw_"
+  ],
+  "lookback_weeks": 4,
+  "hist_cap_weeks": 52,
+  "species": [
+    "elephant"
+  ],
+  "n_rows": 804,
+  "n_cells": 12,
+  "week_min": "2006-12-11",
+  "week_max": "2008-03-17",
+  "positive_rate": 0.1417910447761194,
+  "n_positive": 114,
+  "grid": {
+    "lat_min": 11.5,
+    "lat_max": 11.65,
+    "lon_min": 76.45,
+    "lon_max": 76.8,
+    "cell_deg": 0.05,
+    "date_start": "2006-11-13",
+    "date_end": "2008-03-23",
+    "cell_eligibility_end": "2008-03-23",
+    "cell_eligibility_fallback": false
+  },
+  "label_rule": "REAL INCIDENT LABELS from data/casestudies/mudumalai_incidents.csv. These rows are incident indicators, not the simulator. Unmatched incidents outside the grid: 0."
+}

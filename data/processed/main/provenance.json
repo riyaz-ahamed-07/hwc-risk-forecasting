@@ -1,0 +1,184 @@
+{
+  "label_source": "simulated",
+  "label_is_synthetic": true,
+  "label_rule": "SYNTHETIC LABELS \u2014 these are not observed human-wildlife conflict incidents. No open HWC incident table was used. For each grid cell and target week t the simulator draws y_t ~ Bernoulli(sigmoid(eta_t)), where eta_t = intercept + coef_log_wildlife * log(1 + wildlife_count_t) + coef_rainfall_per_50mm * (rain_mm_t / 50) + coef_monsoon * monsoon_t + coef_human * human_t + coef_interaction * log(1 + wildlife_count_t) * human_t + Normal(0, noise_std). wildlife_count_t is the sum of retained GBIF occurrence counts of the configured species in that cell during week t. rain_mm_t is NASA POWER rainfall summed over week t. monsoon_t is 1 when the Monday of week t falls in June\u2013October. human_t = exp(-distance_to_nearest_populated_place_km / human_distance_scale_km), using Natural Earth populated places. The Normal noise and the Bernoulli draw are seeded per cell-week from simulator.seed so the labels do not depend on row order. Coefficients used: intercept=-2.4, coef_log_wildlife=1.1, coef_rainfall_per_50mm=0.35, coef_monsoon=0.4, coef_human=1.2, coef_interaction=0.8, noise_std=0.7, human_distance_scale_km=20, seed=2026. Model features never include wildlife_count_t, rain_mm_t, monsoon_t, eta_t, or the noise. They use only lags from weeks before t, the calendar of week t, and static spatial fields. To swap in real incidents later, set labels.source to real and labels.path to a CSV with either (cell_id, week_start, label), (cell_id, week_start) for positive incidents, or (latitude, longitude, date) for positive incidents. Rebuild the table; do not retrain on the synthetic column.",
+  "n_rows": 13216,
+  "n_cells": 32,
+  "n_positive": 2240,
+  "positive_rate": 0.1694915254237288,
+  "week_min": "2016-02-01",
+  "week_max": "2023-12-25",
+  "raw_manifest": {
+    "fetched_at_utc": "2026-12-13T07:54:03+00:00",
+    "sources": {
+      "gbif": {
+        "name": "GBIF Occurrence Search API",
+        "url": "https://api.gbif.org/v1/occurrence/search",
+        "terms_url": "https://www.gbif.org/terms",
+        "citation_note": "Records were retrieved from the GBIF occurrence search API. This is not a DOI-registered GBIF download. Each record keeps the licence chosen by its publisher (see licence_histogram). Cite GBIF and the contributing dataset keys.",
+        "geometry_wkt": "POLYGON((74.0 8.0, 78.0 8.0, 78.0 15.5, 74.0 15.5, 74.0 8.0))",
+        "event_date_query": "2016-01-01,2023-12-31",
+        "complete_weeks": {
+          "first_monday": "2016-01-04",
+          "last_sunday": "2023-12-31"
+        },
+        "per_species": [
+          {
+            "code": "elephant",
+            "scientific_name": "Elephas maximus",
+            "gbif_taxon_key": 5219461,
+            "api_count": 744,
+            "downloaded": 744,
+            "retained": 739,
+            "dropped_basis_of_record": 2,
+            "dropped_incomplete_or_out_of_week_range": 3,
+            "dropped_country": 0,
+            "query": {
+              "taxonKey": 5219461,
+              "geometry": "POLYGON((74.0 8.0, 78.0 8.0, 78.0 15.5, 74.0 15.5, 74.0 8.0))",
+              "hasCoordinate": "true",
+              "hasGeospatialIssue": "false",
+              "eventDate": "2016-01-01,2023-12-31",
+              "limit": 300
+            },
+            "queried_at_utc": "2026-12-13T07:54:08+00:00"
+          },
+          {
+            "code": "leopard",
+            "scientific_name": "Panthera pardus",
+            "gbif_taxon_key": 5219436,
+            "api_count": 195,
+            "downloaded": 195,
+            "retained": 194,
+            "dropped_basis_of_record": 0,
+            "dropped_incomplete_or_out_of_week_range": 1,
+            "dropped_country": 0,
+            "query": {
+              "taxonKey": 5219436,
+              "geometry": "POLYGON((74.0 8.0, 78.0 8.0, 78.0 15.5, 74.0 15.5, 74.0 8.0))",
+              "hasCoordinate": "true",
+              "hasGeospatialIssue": "false",
+              "eventDate": "2016-01-01,2023-12-31",
+              "limit": 300
+            },
+            "queried_at_utc": "2026-12-13T07:54:09+00:00"
+          },
+          {
+            "code": "tiger",
+            "scientific_name": "Panthera tigris",
+            "gbif_taxon_key": 5219416,
+            "api_count": 131,
+            "downloaded": 131,
+            "retained": 91,
+            "dropped_basis_of_record": 1,
+            "dropped_incomplete_or_out_of_week_range": 39,
+            "dropped_country": 0,
+            "query": {
+              "taxonKey": 5219416,
+              "geometry": "POLYGON((74.0 8.0, 78.0 8.0, 78.0 15.5, 74.0 15.5, 74.0 8.0))",
+              "hasCoordinate": "true",
+              "hasGeospatialIssue": "false",
+              "eventDate": "2016-01-01,2023-12-31",
+              "limit": 300
+            },
+            "queried_at_utc": "2026-12-13T07:54:10+00:00"
+          },
+          {
+            "code": "boar",
+            "scientific_name": "Sus scrofa",
+            "gbif_taxon_key": 7705930,
+            "api_count": 396,
+            "downloaded": 396,
+            "retained": 393,
+            "dropped_basis_of_record": 1,
+            "dropped_incomplete_or_out_of_week_range": 2,
+            "dropped_country": 0,
+            "query": {
+              "taxonKey": 7705930,
+              "geometry": "POLYGON((74.0 8.0, 78.0 8.0, 78.0 15.5, 74.0 15.5, 74.0 8.0))",
+              "hasCoordinate": "true",
+              "hasGeospatialIssue": "false",
+              "eventDate": "2016-01-01,2023-12-31",
+              "limit": 300
+            },
+            "queried_at_utc": "2026-12-13T07:54:13+00:00"
+          }
+        ],
+        "rows_before_dedup": 1417,
+        "rows_retained": 1417,
+        "licence_histogram": {
+          "http://creativecommons.org/licenses/by/4.0/legalcode": 829,
+          "http://creativecommons.org/licenses/by-nc/4.0/legalcode": 553,
+          "http://creativecommons.org/publicdomain/zero/1.0/legalcode": 35
+        },
+        "dataset_keys": [
+          "4b286126-5658-44ac-b958-cc8fc0f511e1",
+          "50c9509d-22c7-4a22-a47d-8c48425ef4a7",
+          "5118b71e-6eb2-45c7-a52d-a4d61a5b9dc0",
+          "6ac3f774-d9fb-4796-b3e9-92bf6c81c084",
+          "8a863029-f435-446a-821e-275f4f641165",
+          "a013718d-4d97-4fea-85d4-7f976c6cbb35",
+          "b045f965-8a06-4b9c-a1b1-a9b5a1628b52",
+          "c6b86c40-ff71-4e5e-902c-111f400d0d56",
+          "cf973c89-6819-4fc5-be56-c23f0119ff69",
+          "f6a1c126-1719-4a8f-be6a-299b389ce86a"
+        ],
+        "basis_of_record_kept": [
+          "HUMAN_OBSERVATION",
+          "MACHINE_OBSERVATION",
+          "MATERIAL_SAMPLE",
+          "OBSERVATION",
+          "OCCURRENCE"
+        ]
+      },
+      "nasa_power": {
+        "name": "NASA POWER Daily Point API",
+        "url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+        "docs": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+        "referencing": "https://power.larc.nasa.gov/docs/referencing/",
+        "parameters": [
+          "T2M",
+          "PRECTOTCORR",
+          "RH2M",
+          "WS2M"
+        ],
+        "community": "AG",
+        "time_standard": "UTC",
+        "start": "20160101",
+        "end": "20231231",
+        "n_cells": 32,
+        "api_versions": [
+          "v2.10.5"
+        ],
+        "licence": "CC BY 4.0",
+        "licence_note": "NASA POWER documents the dataset as CC BY 4.0 and asks users to cite the project.",
+        "reference": "The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science Division.",
+        "queried_at_utc": "2026-12-13T07:54:43+00:00"
+      },
+      "elevation": {
+        "name": "Open-Meteo Elevation API",
+        "url": "https://api.open-meteo.com/v1/elevation",
+        "docs": "https://open-meteo.com/en/docs/elevation-api",
+        "dem": "Copernicus DEM 2021 GLO-90",
+        "doi": "10.5270/ESA-c5d3d65",
+        "attribution": "Elevation was retrieved from the Open-Meteo Elevation API, which serves the Copernicus DEM GLO-90. Cite Copernicus DEM (DOI 10.5270/ESA-c5d3d65) and Open-Meteo.",
+        "n_cells": 32,
+        "queried_at_utc": "2026-12-13T07:54:43+00:00"
+      },
+      "populated_places": {
+        "name": "Natural Earth 1:50m populated places",
+        "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_populated_places_simple.geojson",
+        "version": "v5.1.2",
+        "terms_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+        "licence": "public domain",
+        "licence_note": "Natural Earth states that its raster and vector data are in the public domain. Optional credit: Made with Natural Earth.",
+        "n_places_in_buffer": 17,
+        "buffer_deg": 2.0,
+        "queried_at_utc": "2026-12-13T07:54:43+00:00"
+      }
+    },
+    "cell_eligibility_fallback": false,
+    "cell_eligibility_end": "2020-12-31",
+    "n_cells": 32
+  }
+}

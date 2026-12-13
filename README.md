@@ -5,198 +5,270 @@
 | Field | Value |
 |---|---|
 | Course | 19AI701 Mini Project (ODD 26–27) |
-| Review | Review 2 – Workshop 1 |
+| Review | Review 2 |
 | Team | TEAMNO036 |
 | Register No. | 212224240092 |
 | Student | Mohamed Riyaz Ahamed |
 | Members | Mohamed Riyaz Ahamed; Joel Masilamani A; Abdul Rasak N |
 | Mentor | Dr. Arun Pradeep, Associate Professor |
 | Institution | Saveetha Engineering College (AIML) |
-| Template base | [gowriganeshns/Miniproject](https://github.com/gowriganeshns/Miniproject.git) |
+
+The headline benchmark uses **synthetic conflict labels**. They are simulated from real wildlife and weather records. They are not observed human–wildlife conflict incidents. A separate, smaller section below evaluates the same code on real raid and attack coordinates.
 
 ---
 
 ## 1. Problem
 
-Human–wildlife conflict (HWC) occurs when people and wild animals interact in ways that harm safety, crops, property or conservation goals. Many AI/IoT wildlife systems detect animals or map historical hotspots, but stop short of **short-term conflict-risk forecasting** with **calibrated uncertainty** when modalities are incomplete or conditions shift.
+Human–wildlife conflict happens when people and wild animals meet in ways that damage crops, property, safety, or conservation. Many monitoring systems detect an animal that is already present. This project asks a different question: at the start of a week, for a grid cell, what is the probability of a conflict indicator during that week, and how reliable is that probability?
 
-This repository implements the software architecture for a multimodal HWC risk forecasting pipeline that:
+The forecast unit is a **grid cell × Monday–Sunday week**. Features use only information available before that week. The label is the conflict indicator **during** the week.
 
-1. Ingests wildlife observations, environmental/IoT signals, spatial–temporal context and historical conflict records.
-2. Encodes each modality, fuses features, and forecasts short-term conflict risk.
-3. Estimates predictive uncertainty and supports calibration (e.g. Expected Calibration Error).
-4. Exposes a clear module layout for design review, testing and reproducible experiments.
+There is no open, recent, region-wide Indian dataset of conflict incidents with both a point location and a calendar day. The Western Ghats numbers in this README are therefore a **synthetic-label** benchmark. Real GPS incidents are used only in the case studies.
 
----
+## 2. Architecture
 
-## 2. System overview
-
-```text
- Wildlife / Camera     Environmental IoT     Spatial–Temporal     Historical HWC
-        |                     |                     |                    |
-        v                     v                     v                    v
-   Preprocessing -------- Modality Encoders -------- Feature Fusion
-                                                          |
-                                                   Risk Forecast Head
-                                                          |
-                                              Uncertainty / Calibration
-                                                          |
-                                              Alert / Decision Support
+```mermaid
+flowchart TD
+  gbif[GBIF occurrences] --> panel[Cell-week panel]
+  power[NASA POWER weather] --> panel
+  dem[Copernicus DEM via Open-Meteo] --> panel
+  places[Natural Earth populated places] --> panel
+  panel --> lags[Lagged features from before week t]
+  panel --> labels[Label source]
+  labels -->|simulated rule| y[Indicator for week t]
+  labels -->|real incident CSV| y
+  lags --> prep[Imputer and scaler fit on train only]
+  y --> prep
+  prep --> temporal[Temporal split with a 4-week gap]
+  prep --> geo[Hold-out of whole cells]
+  temporal --> models[Logistic regression, histogram GB, single-modality MLPs, mask-aware fusion MLP]
+  models --> cal[Temperature scaling fit on validation]
+  cal --> ens[Deep ensemble and MC dropout]
+  ens --> report[Metrics, reliability diagram, ablation, alert ranking]
 ```
 
-**Design artefacts (Review 2):** SRS, DFD, architecture, UML use-case / class / sequence diagrams, algorithms, test cases and evaluation plan — see course report & presentation.
+Code map: `src/data` (download, features, pluggable labels, splits), `src/models/forecaster.py` (mask-aware fusion), `src/training/loop.py`, `src/experiments/run.py` (the only experiment entry point). Algorithm notes are in [`docs/algorithms.md`](docs/algorithms.md).
 
----
+The fusion model encodes each modality, multiplies the embedding by that modality's mask, and concatenates the mask. A missing modality is therefore not the same as a real zero vector. During training, each sample can drop modalities independently.
 
-## 3. Repository structure
+### Proposed field hardware
 
-```text
-hwc-risk-forecasting/
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── .gitignore
-├── docs/
-│   ├── architecture.md
-│   ├── algorithms.md
-│   └── test_cases.md
-├── data/
-│   └── README.md                 # dataset placement (no large binaries committed)
-├── notebooks/
-│   └── 01_pipeline_walkthrough.ipynb
-├── src/
-│   ├── __init__.py
-│   ├── config.py
-│   ├── data/
-│   │   ├── __init__.py
-│   │   └── loaders.py
-│   ├── preprocessing/
-│   │   ├── __init__.py
-│   │   └── pipeline.py
-│   ├── models/
-│   │   ├── __init__.py
-│   │   ├── encoders.py
-│   │   ├── fusion.py
-│   │   └── forecaster.py
-│   ├── training/
-│   │   ├── __init__.py
-│   │   └── train.py
-│   ├── evaluation/
-│   │   ├── __init__.py
-│   │   ├── metrics.py
-│   │   └── calibration.py
-│   └── inference/
-│       ├── __init__.py
-│       └── predict.py
-├── experiments/
-│   ├── configurations/
-│   │   └── default.yaml
-│   └── results/
-│       └── .gitkeep
-└── tests/
-    ├── test_preprocessing.py
-    ├── test_metrics.py
-    └── test_inference_schema.py
-```
+This is a **proposed** design. None of it is built, wired, or tested in this repository. There is no MQTT client, firmware, or live sensor feed.
 
----
+- camera traps
+- PIR and acoustic sensor nodes
+- a weather station
+- a LoRaWAN gateway
+- an edge device such as an NVIDIA Jetson or a Raspberry Pi
+- a cloud server for storage and scoring
 
-## 4. Hardware & software environment
+The experiments use GBIF occurrences and NASA POWER reanalysis, not those devices.
 
-| Layer | Choice |
+## 3. Data
+
+### Western Ghats benchmark
+
+| Item | Value |
 |---|---|
-| Language | Python 3.10+ |
-| Core ML | PyTorch, scikit-learn, NumPy, Pandas |
-| Geospatial / time | (optional) GeoPandas, Xarray — as datasets allow |
-| IoT / ingestion | CSV / JSON APIs; MQTT/HTTP adapters documented for field sensors |
-| Dev tools | Git, Jupyter, pytest |
-| Hardware (dev) | CPU laptop; GPU recommended for deep encoders |
-| Hardware (field concept) | Camera traps / trail cameras, weather/IoT nodes, GPS-tagged incident logs |
+| Region | Latitude 8.0–15.5, longitude 74.0–78.0 (Western Ghats of Kerala, Tamil Nadu, and Karnataka) |
+| Grid | 0.5° cells with at least one retained GBIF occurrence on or before 2020-12-31 |
+| Cells / rows | **32 cells, 13216 supervised cell-weeks** |
+| Weeks in the model table | 2016-02-01 to 2023-12-25 (the first weeks are dropped because the 4-week lookback is not available) |
+| Species retained | elephant 739, leopard 194, tiger 91, wild boar 393 (**1,417** GBIF occurrences after filters) |
+| Synthetic positives | **2,240** cell-weeks, positive rate **0.169** |
+| Splits | train 6,760; validation 1,612; temporal test 2,158; geographic test 498; unused gap or hold-out weeks 2,188 |
 
----
+Wildlife records were read from the GBIF Occurrence API on 13 December 2026 (`https://api.gbif.org/v1/occurrence/search`). This is not a DOI-registered GBIF download. Publisher licences in the retained records: CC BY 4.0 (829), CC BY-NC 4.0 (553), CC0 (35). Terms: `https://www.gbif.org/terms`. The CC BY-NC records mean this processed table is not cleared for commercial redistribution. Dataset keys are listed in `data/processed/main/provenance.json`.
 
-## 5. Algorithms (summary)
+Weather is NASA POWER Daily API v2.10.5, parameters `T2M`, `PRECTOTCORR`, `RH2M`, `WS2M`, community AG, time standard UTC, fetched 2026-12-13 for the 32 cell centres. Licence CC BY 4.0. "The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science Division. The data was obtained from the POWER Project's Daily API v2.10.5 on 2026/12/13."
 
-1. **Ingest & align** — Join multimodal records on location ± time window.
-2. **Preprocess** — Clean, impute/mask missing modalities, normalise continuous features.
-3. **Encode** — Modality-specific encoders (tabular MLP / optional vision backbone).
-4. **Fuse** — Concatenation or attention-style fusion with optional modality dropout.
-5. **Forecast** — Short-horizon risk score \(\hat{p}(y=1 \mid x)\).
-6. **Calibrate** — Temperature scaling / reliability checks; report ECE with discrimination metrics.
-7. **Evaluate** — ROC–AUC, PR–AUC, F1, Precision, Recall, ECE under full and missing-modality settings.
+Elevation is the Open-Meteo Elevation API serving Copernicus DEM GLO-90 (DOI `10.5270/ESA-c5d3d65`). Distance to people uses Natural Earth 1:50m populated places v5.1.2 (public domain); 17 places fell in the buffered box. That layer is major towns, not villages.
 
-Detailed pseudocode: [`docs/algorithms.md`](docs/algorithms.md).
+`Sus scrofa` was not split into wild and domestic animals.
 
----
+### Synthetic label rule
 
-## 6. Setup
+The paragraph below is written by the code into `data/processed/main/label_rule.txt`.
+
+SYNTHETIC LABELS — these are not observed human-wildlife conflict incidents. No open HWC incident table was used. For each grid cell and target week t the simulator draws y_t ~ Bernoulli(sigmoid(eta_t)), where eta_t = intercept + coef_log_wildlife * log(1 + wildlife_count_t) + coef_rainfall_per_50mm * (rain_mm_t / 50) + coef_monsoon * monsoon_t + coef_human * human_t + coef_interaction * log(1 + wildlife_count_t) * human_t + Normal(0, noise_std). wildlife_count_t is the sum of retained GBIF occurrence counts of the configured species in that cell during week t. rain_mm_t is NASA POWER rainfall summed over week t. monsoon_t is 1 when the Monday of week t falls in June–October. human_t = exp(-distance_to_nearest_populated_place_km / human_distance_scale_km), using Natural Earth populated places. The Normal noise and the Bernoulli draw are seeded per cell-week from simulator.seed so the labels do not depend on row order. Coefficients used: intercept=-2.4, coef_log_wildlife=1.1, coef_rainfall_per_50mm=0.35, coef_monsoon=0.4, coef_human=1.2, coef_interaction=0.8, noise_std=0.7, human_distance_scale_km=20, seed=2026. Model features never include wildlife_count_t, rain_mm_t, monsoon_t, eta_t, or the noise. They use only lags from weeks before t, the calendar of week t, and static spatial fields. To swap in real incidents later, set labels.source to real and labels.path to a CSV with either (cell_id, week_start, label), (cell_id, week_start) for positive incidents, or (latitude, longitude, date) for positive incidents. Rebuild the table; do not retrain on the synthetic column.
+
+State-year counts of human deaths (for example parliamentary answers) are a different event from this cell-week indicator. They were **not** used to choose the coefficients. A 16.9% positive rate is much denser than recorded human deaths, so these scores must not be read as a death forecast.
+
+To point the same pipeline at a real incident file later, set `labels.source` to `real` and `labels.path` to the CSV, then rebuild. Model code does not change.
+
+## 4. How to run
+
+Python 3.10+ is required. The pins in `requirements.txt` are the versions that produced the tables below (CPU PyTorch).
 
 ```bash
-git clone https://github.com/riyaz-ahamed-07/hwc-risk-forecasting.git
-cd hwc-risk-forecasting
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-Place licensed datasets under `data/` following [`data/README.md`](data/README.md). Do **not** commit raw camera-trap binaries or private incident sheets.
-
-### Smoke checks
-
-```bash
 pytest -q
-python -m src.inference.predict --demo
+python3 scripts/download_data.py --config experiments/configurations/default.yaml
+python3 -m src.experiments.run --config experiments/configurations/default.yaml
 ```
 
-### Train (after data is available)
+Case studies:
 
 ```bash
-python -m src.training.train --config experiments/configurations/default.yaml
+python3 scripts/download_data.py --config experiments/configurations/mudumalai.yaml
+python3 -m src.experiments.run --config experiments/configurations/mudumalai.yaml
+python3 scripts/download_data.py --config experiments/configurations/dudhwa.yaml
+python3 -m src.experiments.run --config experiments/configurations/dudhwa.yaml
 ```
 
----
+`python3 -m src.inference.predict --demo` only checks that a random network returns scores in `[0, 1]`. It is not the experiment. The full Western Ghats run took **15.2 seconds** on CPU after the data were cached. `train.epochs` is 20; early stopping can stop sooner. The old silent cap at 5 epochs has been removed.
 
-## 7. Evaluation metrics (planned)
+The F1 threshold is chosen on the validation split. Scaler medians and means are fit on the training split. Temperature is fit on the validation split.
 
-| Metric | Role |
+## 5. Western Ghats results (synthetic labels)
+
+Temporal test, mean ± standard deviation over 5 seeds. The ensemble is one combined predictor, so it has no seed standard deviation. Logistic regression and histogram gradient boosting were deterministic on this matrix, so their standard deviations are 0. Prevalence on the temporal test is about 0.190.
+
+| Model | ROC-AUC | PR-AUC | F1 | ECE | Brier | NLL |
+|---|---|---|---|---|---|---|
+| Logistic regression | 0.573 ± 0.000 | 0.243 ± 0.000 | 0.329 ± 0.000 | 0.030 ± 0.000 | 0.153 ± 0.000 | 0.485 ± 0.000 |
+| Histogram gradient boosting | 0.569 ± 0.000 | 0.253 ± 0.000 | 0.330 ± 0.000 | 0.034 ± 0.000 | 0.153 ± 0.000 | 0.485 ± 0.000 |
+| MLP, wildlife only | 0.517 ± 0.003 | 0.205 ± 0.005 | 0.320 ± 0.001 | 0.028 ± 0.001 | 0.155 ± 0.000 | 0.490 ± 0.001 |
+| MLP, environment only | 0.562 ± 0.003 | 0.239 ± 0.004 | 0.312 ± 0.002 | 0.028 ± 0.003 | 0.154 ± 0.000 | 0.487 ± 0.001 |
+| MLP, spatial and history | 0.538 ± 0.005 | 0.222 ± 0.003 | 0.310 ± 0.007 | 0.027 ± 0.001 | 0.155 ± 0.000 | 0.489 ± 0.001 |
+| Multimodal MLP | 0.567 ± 0.002 | 0.243 ± 0.003 | 0.323 ± 0.006 | 0.025 ± 0.003 | 0.153 ± 0.000 | 0.485 ± 0.000 |
+| Multimodal MC dropout | 0.567 ± 0.003 | 0.243 ± 0.005 | 0.320 ± 0.006 | 0.026 ± 0.002 | 0.153 ± 0.000 | 0.485 ± 0.001 |
+| Multimodal ensemble | 0.569 | 0.243 | 0.321 | 0.023 | 0.153 | 0.484 |
+
+Reading the table: every model is only modestly above chance (ROC-AUC 0.5). Logistic regression is the strongest temporal discriminator (0.573 ± 0.000). The multimodal ensemble (0.569) does **not** beat it. Wildlife lags alone are near chance (0.517 ± 0.003), which fits sparse GBIF presence records. Environment lags carry most of the weak signal. PR-AUC values sit a little above the 0.190 prevalence (best 0.253 ± 0.000 for gradient boosting).
+
+### Calibration before and after temperature scaling
+
+Temperature was fit on validation only. On the temporal test it did **not** improve the multimodal model or the linear baselines. ECE and NLL moved slightly the wrong way. That is reported rather than hidden.
+
+| Model | ECE before | ECE after | NLL before | NLL after |
+|---|---|---|---|---|
+| Logistic regression | 0.013 ± 0.000 | 0.030 ± 0.000 | 0.483 ± 0.000 | 0.485 ± 0.000 |
+| Histogram gradient boosting | 0.031 ± 0.000 | 0.034 ± 0.000 | 0.483 ± 0.000 | 0.485 ± 0.000 |
+| Multimodal MLP | 0.023 ± 0.004 | 0.025 ± 0.003 | 0.484 ± 0.001 | 0.485 ± 0.000 |
+| Multimodal ensemble | 0.023 | 0.023 | 0.484 | 0.484 |
+
+### Temporal shift versus geographic shift (ROC-AUC)
+
+| Model | Temporal | Geographic |
+|---|---|---|
+| Logistic regression | 0.573 ± 0.000 | 0.633 ± 0.000 |
+| Histogram gradient boosting | 0.569 ± 0.000 | 0.582 ± 0.000 |
+| MLP, environment only | 0.562 ± 0.003 | 0.624 ± 0.001 |
+| Multimodal MLP | 0.567 ± 0.002 | 0.625 ± 0.005 |
+| MLP, wildlife only | 0.517 ± 0.003 | 0.511 ± 0.002 |
+
+The geographic hold-out is six cells scored on the same future weeks (498 cell-weeks). ROC-AUC did not collapse. It rose for the environment and logistic models. That is not evidence of a field-ready model; both numbers are still near 0.6 on synthetic labels.
+
+### Missing-modality ablation (temporal ROC-AUC, multimodal MLP)
+
+| Dropped at test time | ROC-AUC |
 |---|---|
-| ROC–AUC | Discrimination across thresholds |
-| PR–AUC | Imbalanced positive (conflict) class |
-| F1 / Precision / Recall | Operating-point quality |
-| ECE | Probability calibration |
-| Ablations | Full vs missing modalities; temporal/geographic hold-outs where data allow |
+| None | 0.567 ± 0.002 |
+| Wildlife | 0.562 ± 0.003 |
+| Environment | 0.525 ± 0.008 |
+| Spatial | 0.567 ± 0.003 |
+| Historical | 0.569 ± 0.003 |
 
-**Honesty note:** Numerical results are reported only after completed experimental runs on validated data. Review 2 emphasises design, code organisation, test cases and the evaluation protocol.
+Removing weather features is the change that reduces discrimination. Removing history or spatial fields does not, within seed noise.
 
----
+### Alert ranking (synthetic labels, ensemble)
 
-## 8. Test cases
+High-uncertainty rows are the top quartile of ensemble standard deviation (540 of 2,158 temporal-test rows). Precision@k is the fraction of the k highest-risk cell-weeks whose synthetic label is positive.
 
-Module-level cases covering schema validation, preprocessing masks, metric ranges and inference I/O are documented in [`docs/test_cases.md`](docs/test_cases.md) and automated under `tests/`.
+| k | Precision@k | Recall@k | Precision@k after dropping high-uncertainty rows | Fraction of the top k flagged |
+|---|---|---|---|---|
+| 10 | 0.10 | 0.002 | 0.50 | 1.00 |
+| 25 | 0.32 | 0.020 | 0.32 | 1.00 |
+| 50 | 0.40 | 0.049 | 0.24 | 1.00 |
+| 100 | 0.37 | 0.090 | 0.20 | 0.88 |
 
----
+The very top of the risk list is uncertain and, at k=10, less precise than the 0.19 prevalence. Removing those flagged rows raises precision@10 from 0.10 to 0.50. At k=50 the same filter lowers precision from 0.40 to 0.24. Uncertainty flagging is a review aid, not an automatic dispatch rule.
 
-## 9. Git workflow (college template practice)
+### Figures
 
-```bash
-git checkout -b feature/<short-name>
-# edit → add → commit
-git push -u origin feature/<short-name>
-```
+All of these are written by `src/experiments/run.py` into `experiments/results/`. Titles state that the labels are synthetic.
 
-Use meaningful commits. Keep secrets and large datasets out of Git.
+- `roc_temporal.png`
+- `pr_temporal.png`
+- `reliability_temporal.png`
+- `ablation_pr_auc.png`
+- `shift_roc_auc.png`
+- `alerts_precision_at_k.png`
+- `label_rate_by_month.png`
 
----
+## 6. Real-label case study
 
-## 10. Team & submission links
+The main benchmark uses simulated labels because no open, recent, region-wide India HWC incident dataset with point and day resolution was found. The searches behind that statement are local datasets only: a reserve-scale GPS table, a sparse tiger-attack table, and coarser year or month tables. Forest-department compensation registers and the Bramhapuri conflict coordinates used in published work are not openly released.
 
-- **GitHub:** https://github.com/riyaz-ahamed-07/hwc-risk-forecasting  
-- **Review 2 report / presentation:** submit via Moodle workshop + Google Drive folder from college App  
-- **Video (1 min):** presenter face visible; cover title, methodology, algorithms, H/W–S/W, results plan, implications  
+### Mudumalai elephant crop raids (primary)
 
----
+Mohanarangan, Ashokkumar (2023). *HUMAN-ELEPHANT CONFLICT: TEMPORAL CHANGES AND ASSOCIATED FACTORS IN THE TROPICAL FOREST OF SOUTHERN INDIA*. Mendeley Data, V1. DOI `10.17632/nfzgdcw8d4.1`. Licence CC BY 4.0. The DataCite record names the creator Ashokkumar Mohanarangan and the issue date 17 April 2023.
 
-## License
+The committed file `data/casestudies/mudumalai_incidents.csv` has 418 rows and only `latitude`, `longitude`, and `date` (15 November 2006 to 21 March 2008). Farmer names from the source workbook are not in this repository. Points fall in 12 cells of 0.05° inside latitude 11.50–11.65 and longitude 76.45–76.80, around Mudumalai Tiger Reserve, Nilgiris, Tamil Nadu. After the 4-week lookback the model table has **804 cell-weeks, 114 positive** (positive rate 0.142), from 2006-12-11 to 2008-03-17. Many raids share a cell-week, so 418 points become 114 positive labels. Zeros are weeks without a recorded raid inside a cell that had at least one raid. They are not a survey of the whole reserve.
 
-See [LICENSE](LICENSE). Dataset licences are separate — respect source terms before redistribution.
+The GBIF query for Asian elephant in that box and those dates returned **0** occurrences. Wildlife features are therefore constant zeros. NASA POWER weather for the same cell centres and dates is the environmental block. The temporal test has 130 cell-weeks and **17** positives. The geographic hold-out has 26 cell-weeks and **3** positives, which is too small for a stable shift estimate.
+
+Temporal test, real raid labels, 5 seeds:
+
+| Model | ROC-AUC | PR-AUC | F1 | ECE | Brier | NLL |
+|---|---|---|---|---|---|---|
+| Logistic regression | 0.727 ± 0.000 | 0.279 ± 0.000 | 0.095 ± 0.000 | 0.056 ± 0.000 | 0.109 ± 0.000 | 0.373 ± 0.000 |
+| Histogram gradient boosting | 0.697 ± 0.000 | 0.340 ± 0.000 | 0.328 ± 0.000 | 0.025 ± 0.000 | 0.105 ± 0.000 | 0.355 ± 0.000 |
+| MLP, wildlife only | 0.504 ± 0.005 | 0.132 ± 0.001 | 0.231 ± 0.000 | 0.064 ± 0.041 | 0.119 ± 0.005 | 0.405 ± 0.016 |
+| MLP, environment only | 0.639 ± 0.039 | 0.196 ± 0.023 | 0.185 ± 0.106 | 0.064 ± 0.019 | 0.115 ± 0.004 | 0.399 ± 0.028 |
+| MLP, spatial and history | 0.636 ± 0.053 | 0.206 ± 0.037 | 0.257 ± 0.032 | 0.045 ± 0.017 | 0.111 ± 0.003 | 0.375 ± 0.008 |
+| Multimodal MLP | 0.547 ± 0.096 | 0.164 ± 0.015 | 0.223 ± 0.041 | 0.018 ± 0.006 | 0.114 ± 0.001 | 0.387 ± 0.004 |
+| Multimodal ensemble | 0.603 | 0.164 | 0.231 | 0.018 | 0.113 | 0.387 |
+
+Logistic regression ranks raids better than the neural fusion model (ROC-AUC 0.727 ± 0.000 versus ensemble 0.603) on 17 positive test weeks. The wildlife-only network is at chance, as expected with an empty GBIF extract. Gradient boosting has the best PR-AUC (0.340 ± 0.000) against a temporal prevalence of 0.131. Its temperature scaling, fit on validation, **did** reduce temporal NLL from 0.427 to 0.355 and ECE from 0.093 to 0.025. Logistic NLL fell from 0.395 to 0.373. The multimodal MLP did not gain (NLL 0.386 before, 0.387 after).
+
+Geographic ROC-AUC for logistic regression is 0.377 ± 0.000. With 3 positives that figure should not be quoted as a property of the landscape. It only shows that a 2-cell hold-out on this short series is unstable.
+
+Alert precision of the ensemble on the 130 temporal rows: precision@10 = 0.00, precision@25 = 0.16, precision@50 = 0.18. The top 10 scored weeks contained no recorded raid. Uncertainty flagging raised precision@25 from 0.16 to 0.20 and left precision@50 at 0.18.
+
+Figures: `experiments/results/mudumalai/` (`roc_temporal.png`, `pr_temporal.png`, `reliability_temporal.png`, `ablation_pr_auc.png`, `shift_roc_auc.png`, `alerts_precision_at_k.png`, `label_rate_by_month.png`). Captions in the image titles say these are real incident labels.
+
+### Dudhwa–Pilibhit tiger attacks (secondary)
+
+Chatterjee, Mayukh and Kaul, Rahul (2022). *Tiger attacks on humans in and around Dudhwa-Pilibhit Tiger Reserves (2003-2018)*. Harvard Dataverse. DOI `10.7910/DVN/M0LZRI`. Licence CC0 1.0. Both creators are affiliated with the Wildlife Trust of India in the DataCite record.
+
+`data/casestudies/dudhwa_incidents.csv` has 117 attack coordinates and dates from 17 February 2003 to 3 April 2018. Victim names are not stored. The model table is **8 cells, 6,288 cell-weeks, 96 positive** (positive rate 0.015), weeks 2003-03-17 to 2018-04-02. GBIF retained **1** tiger occurrence in the box, so wildlife features are almost empty. The temporal test has 942 rows and **31** positives. Validation has only **4** positives, so the F1 threshold is poorly identified. The geographic test has **2** positives; a ROC-AUC near 0.96 there is not a credible shift result.
+
+Temporal test, real attack labels:
+
+| Model | ROC-AUC | PR-AUC | F1 | ECE | Brier | NLL |
+|---|---|---|---|---|---|---|
+| Logistic regression | 0.785 ± 0.000 | 0.117 ± 0.000 | 0.174 ± 0.000 | 0.022 ± 0.000 | 0.032 ± 0.000 | 0.149 ± 0.000 |
+| Histogram gradient boosting | 0.768 ± 0.000 | 0.100 ± 0.000 | 0.182 ± 0.000 | 0.029 ± 0.000 | 0.033 ± 0.000 | 0.155 ± 0.000 |
+| MLP, wildlife only | 0.501 ± 0.003 | 0.033 ± 0.000 | 0.000 ± 0.000 | 0.012 ± 0.004 | 0.032 ± 0.000 | 0.148 ± 0.002 |
+| MLP, environment only | 0.508 ± 0.036 | 0.032 ± 0.003 | 0.000 ± 0.000 | 0.026 ± 0.001 | 0.033 ± 0.000 | 0.189 ± 0.006 |
+| MLP, spatial and history | 0.755 ± 0.035 | 0.108 ± 0.016 | 0.130 ± 0.047 | 0.024 ± 0.001 | 0.032 ± 0.000 | 0.156 ± 0.004 |
+| Multimodal MLP | 0.769 ± 0.033 | 0.120 ± 0.031 | 0.022 ± 0.031 | 0.026 ± 0.001 | 0.032 ± 0.000 | 0.158 ± 0.009 |
+| Multimodal ensemble | 0.800 | 0.134 | 0.000 | 0.026 | 0.032 | 0.156 |
+
+Ranking is stronger than on the synthetic benchmark (ensemble ROC-AUC 0.800, logistic 0.785 ± 0.000) but the class is rare: temporal prevalence is 0.033, and PR-AUC stays near 0.12. The ensemble's validation-chosen threshold produced **F1 = 0** on the temporal test, so a high ROC-AUC did not yield a usable alert threshold. Temperature scaling did not help logistic NLL (0.134 before, 0.149 after). Spatial/history features, which include lagged attacks, carry the signal; weather and the single GBIF point do not (ROC-AUC about 0.50).
+
+Ensemble precision@10 on the temporal test is 0.30 (3 of 10; prevalence 0.033). Those top 10 were all flagged as high uncertainty. After they were removed, precision@10 among the remaining queue was 0.00. With 31 positives, these k-metrics move a lot if a handful of weeks change.
+
+Figures: `experiments/results/dudhwa/` with the same filenames as the main run. Titles identify real incident labels.
+
+## 7. Tests
+
+`pytest -q` covers leakage (lags exclude the target week; a change in target-week wildlife changes the simulator probability while features stay fixed), the temporal gap, disjoint geographic cells, train-only scaling and imputation, ECE against the hand value 0.25, temperature scaling reducing NLL on a miscalibrated toy, precision@k, mask gating, a learnable toy whose loss falls, and the real-incident CSV interface. The case table is [`docs/test_cases.md`](docs/test_cases.md).
+
+## 8. Limitations
+
+- Main labels are synthetic. Good ROC-AUC here would not be a measurement of real conflict.
+- GBIF is presence-only, unevenly reported, and in the case studies almost empty for 2006–2008 Mudumalai and for Dudhwa tigers.
+- NASA POWER is a 0.5° reanalysis, not a village weather station.
+- Natural Earth distance is distance to a mapped town, not to the raided field.
+- The multimodal network did not outperform logistic regression on the synthetic temporal test, and validation-fit temperature scaling did not improve that test's ECE or NLL.
+- Real case studies are local and, for Dudhwa, very sparse. Geographic hold-outs there have 3 and 2 positives.
+- IoT hardware in section 2 is a proposal, not a deployment.
+
+## Licence
+
+Code: [MIT](LICENSE), copyright 2026 Mohamed Riyaz Ahamed. Data licences are separate and are listed above.

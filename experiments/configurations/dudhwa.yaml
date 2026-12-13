@@ -1,0 +1,88 @@
+# Optional second real-label check: Dudhwa–Pilibhit tiger attacks (Harvard Dataverse, CC0).
+# Sparse. Victim names are not in this repository.
+project: hwc-risk-forecasting
+run_name: dudhwa_real_attacks
+seed: 42
+seeds: [0, 1, 2, 3, 4]
+
+paths:
+  raw_dir: data/raw/dudhwa
+  processed_dir: data/processed/dudhwa
+  results_dir: experiments/results/dudhwa
+
+study:
+  name: "Dudhwa–Pilibhit tiger-attack landscape, Uttar Pradesh"
+  lat_min: 27.55
+  lat_max: 28.80
+  lon_min: 79.70
+  lon_max: 81.25
+  cell_deg: 0.50
+  date_start: "2003-02-17"
+  date_end: "2018-04-08"
+  cell_source: incidents
+  cell_eligibility_end: "2018-04-08"
+  min_cells: 2
+  allow_empty_occurrences: true
+
+species:
+  - code: tiger
+    scientific_name: "Panthera tigris"
+    gbif_taxon_key: 5219416
+
+window:
+  horizon_days: 7
+  lookback_weeks: 4
+  gap_weeks: 4
+  hist_cap_weeks: 52
+  week_start: monday
+
+modalities:
+  wildlife: true
+  environment: true
+  spatial: true
+  historical: true
+
+labels:
+  source: real
+  path: data/casestudies/dudhwa_incidents.csv
+
+split:
+  val_fraction: 0.15
+  test_fraction: 0.20
+  geo_holdout_fraction: 0.20
+
+model:
+  emb_dim: 16
+  fusion_hidden: 32
+  dropout: 0.10
+  modality_dropout_p: 0.15
+
+baselines:
+  logistic:
+    max_iter: 400
+  hist_gb:
+    max_iter: 60
+    max_depth: 3
+    learning_rate: 0.08
+    min_samples_leaf: 30
+
+train:
+  batch_size: 256
+  epochs: 15
+  lr: 0.001
+  weight_decay: 0.0001
+  early_stopping_patience: 4
+
+evaluation:
+  ece_bins: 10
+  mc_dropout_passes: 8
+  missing_modality_ablations:
+    - []
+    - [wildlife]
+    - [environment]
+    - [spatial]
+    - [historical]
+
+alerts:
+  k: [10, 25, 50]
+  uncertainty_quantile: 0.75

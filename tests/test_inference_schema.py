@@ -9,23 +9,21 @@ from src.models.forecaster import HWCRiskForecaster
 def test_config_has_required_keys():
     cfg = load_config()
     assert "model" in cfg and "train" in cfg and "evaluation" in cfg
+    assert cfg["labels"]["source"] in {"simulated", "real"}
+    assert "gap_weeks" in cfg["window"]
+    assert len(cfg["seeds"]) >= 5
 
 
 def test_forecaster_forward_shape():
     cfg = load_config()
     m = cfg["model"]
-    batch = build_demo_batch(
-        batch_size=5,
-        wildlife_dim=m["wildlife_dim"],
-        environment_dim=m["environment_dim"],
-        spatial_dim=m["spatial_dim"],
-        historical_dim=m["historical_dim"],
-    )
+    batch = build_demo_batch(batch_size=5, wildlife_dim=4, environment_dim=3, spatial_dim=3, historical_dim=3)
     model = HWCRiskForecaster(
-        wildlife_dim=m["wildlife_dim"],
-        environment_dim=m["environment_dim"],
-        spatial_dim=m["spatial_dim"],
-        historical_dim=m["historical_dim"],
+        wildlife_dim=4,
+        environment_dim=3,
+        spatial_dim=3,
+        historical_dim=3,
+        emb_dim=m["emb_dim"],
         fusion_hidden=m["fusion_hidden"],
     )
     model.eval()

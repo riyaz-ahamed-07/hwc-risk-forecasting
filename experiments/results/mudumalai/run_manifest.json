@@ -1,0 +1,36 @@
+{
+  "run_name": "mudumalai_real_raids",
+  "label_source": "real",
+  "label_is_synthetic": false,
+  "n_rows": 804,
+  "n_cells": 12,
+  "n_positive": 114,
+  "positive_rate": 0.1417910447761194,
+  "week_min": "2006-12-11",
+  "week_max": "2008-03-17",
+  "species": [
+    "elephant"
+  ],
+  "epochs": 25,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "split_counts": {
+    "test_geographic": 26,
+    "test_temporal": 130,
+    "train": 360,
+    "unused": 188,
+    "val": 100
+  },
+  "holdout_cells": [
+    "c00_01",
+    "c01_04"
+  ],
+  "elapsed_seconds": 5.2,
+  "scaler_mean_fitted_on": "train",
+  "temperature_fitted_on": "validation"
+}

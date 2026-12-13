@@ -1,0 +1,5 @@
+k,precision_at_k,recall_at_k,precision_at_k_low_uncertainty,recall_at_k_low_uncertainty,fraction_of_topk_flagged,n_flagged,n_test,uncertainty,uncertainty_quantile,label_is_synthetic
+10,0.1,0.0024330900243309003,0.5,0.012165450121654502,1.0,540,2158,ensemble_std,0.75,True
+25,0.32,0.019464720194647202,0.32,0.019464720194647202,1.0,540,2158,ensemble_std,0.75,True
+50,0.4,0.04866180048661801,0.24,0.029197080291970802,1.0,540,2158,ensemble_std,0.75,True
+100,0.37,0.09002433090024331,0.2,0.04866180048661801,0.88,540,2158,ensemble_std,0.75,True
