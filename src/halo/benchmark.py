@@ -23,6 +23,7 @@ from src.halo.baselines import (
     hotspot_scores,
     persistence_scores,
 )
+from src.halo.history import RICH_HISTORY_COLS, attach_rich_history
 from src.halo.sources import available_tracks, events_to_panel
 from src.halo.splits import assign_geographic, assign_temporal
 from src.halo.train import RunningScaler, fit_halo, focal_bce
@@ -36,7 +37,7 @@ MODALITIES = [
     ["wildlife_observed", "wildlife_effort"],
 ]
 REPORT_COLS = ["sp_dist_populated_km"]
-TREE_COLS = [c for group in MODALITIES for c in group] + REPORT_COLS
+TREE_COLS = [c for group in MODALITIES for c in group] + REPORT_COLS + RICH_HISTORY_COLS
 
 FULL_FLAGS = {
     "use_stpp": True,
@@ -128,6 +129,13 @@ def _prepare_frame(frame: pd.DataFrame, short_window: bool = False) -> pd.DataFr
         if col not in out.columns:
             out[col] = np.nan
         out[col] = out[col].fillna(out[col].median() if out[col].notna().any() else 0.0)
+    out = attach_rich_history(out)
+    for col in RICH_HISTORY_COLS:
+        if col not in out.columns:
+            out[col] = 0.0
+        if out[col].isna().any():
+            fill = float(out[col].median()) if out[col].notna().any() else 0.0
+            out[col] = out[col].fillna(fill)
     return out
 
 

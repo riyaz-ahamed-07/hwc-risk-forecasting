@@ -1,0 +1,34 @@
+# Small CPU smoke for HALO-Net v2. Not the fair 5-seed comparison.
+project: hwc-shift-v2-smoke
+results_dir: experiments/results/hwc_shift_v2_smoke
+seed: 42
+seeds: [0]
+n_trials: 2
+halo_epochs: 3
+trial_epochs: 2
+halo_v2_epochs: 8
+halo_v2_trial_epochs: 4
+halo_v2_members: 2
+halo_v2_batch_size: 256
+halo_v2_dropout: 0.1
+halo_v2_widths: [64]
+halo_v2_ablation_epochs: 4
+patience: 2
+ablation_seeds: [0]
+ablation_epochs: 3
+ablation_lr: 0.003
+geo_seed: 42
+torch_widths: [16]
+alpha: 0.1
+aci_gamma: 0.05
+alert_k: 10
+bootstrap: 40
+max_power_cells: 8
+alpha_grid: [0.1]
+run_geographic: false
+run_ablations: false
+run_v2_ablations: true
+focus_tracks:
+  - T0_sim_report_0.32
+  - real_mudumalai
+extra_tracks: []

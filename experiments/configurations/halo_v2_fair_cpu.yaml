@@ -1,0 +1,39 @@
+# Equal-budget CPU comparison for HALO-Net v2 and every baseline.
+project: hwc-shift-v2-fair-cpu
+results_dir: experiments/results/hwc_shift_v4
+seed: 42
+seeds: [0, 1, 2, 3, 4]
+n_trials: 6
+halo_epochs: 10
+trial_epochs: 3
+halo_v2_epochs: 24
+halo_v2_trial_epochs: 8
+halo_v2_members: 3
+halo_v2_batch_size: 256
+halo_v2_dropout: 0.1
+halo_v2_widths: [64, 128]
+halo_v2_ablation_epochs: 12
+patience: 4
+ablation_seeds: [0]
+ablation_epochs: 8
+ablation_lr: 0.003
+geo_seed: 42
+torch_widths: [16, 32]
+alpha: 0.1
+aci_gamma: 0.05
+alert_k: 10
+bootstrap: 300
+max_power_cells: 24
+alpha_grid: [0.05, 0.1, 0.2, 0.3]
+run_geographic: true
+run_ablations: true
+run_v2_ablations: true
+focus_tracks:
+  - T0_sim_report_0.32
+  - real_mudumalai
+  - real_akita
+extra_tracks:
+  - real_dudhwa
+  - real_karnataka_leopard
+  - real_parks_canada
+  - real_mudumu

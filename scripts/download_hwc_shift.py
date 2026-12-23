@@ -37,7 +37,7 @@ SOURCES = [
     {
         "name": "mudumu",
         "file": "carnivore_attack_incidents.xlsx",
-        "url": "https://data.mendeley.com/public-api/datasets/5yjrm3vkj9",
+        "url": "https://data.mendeley.com/public-files/datasets/5yjrm3vkj9/files/1c33a9a1-e115-4c65-8d54-1016a981e80f/file_downloaded",
         "licence": "CC BY 4.0",
         "doi": "10.17632/5yjrm3vkj9.1",
         "note": "Conservancy and day. No coordinates in the workbook.",
@@ -73,7 +73,10 @@ def main() -> None:
     for source in SOURCES:
         path = DEST / source["file"]
         entry = dict(source)
-        if path.exists() and path.stat().st_size > 0:
+        cached_ok = path.exists() and path.stat().st_size > 0
+        if cached_ok and path.suffix.lower() in {".xlsx", ".xls"} and path.read_bytes()[:2] != b"PK":
+            cached_ok = False
+        if cached_ok:
             data = path.read_bytes()
             entry.update({"ok": True, "cached": True, "nbytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
         else:
