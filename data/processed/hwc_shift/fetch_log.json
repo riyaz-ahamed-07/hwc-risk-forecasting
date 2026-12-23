@@ -26,12 +26,12 @@
   {
     "name": "mudumu",
     "file": "carnivore_attack_incidents.xlsx",
-    "url": "https://data.mendeley.com/public-api/datasets/5yjrm3vkj9",
+    "url": "https://data.mendeley.com/public-files/datasets/5yjrm3vkj9/files/1c33a9a1-e115-4c65-8d54-1016a981e80f/file_downloaded",
     "licence": "CC BY 4.0",
     "doi": "10.17632/5yjrm3vkj9.1",
     "note": "Conservancy and day. No coordinates in the workbook.",
     "ok": true,
-    "cached": true,
+    "cached": false,
     "nbytes": 100044,
     "sha256": "64b906af3e450720398e1c0b884a6fe87ab1ab16204ac1e93a859ad51de6873e"
   },

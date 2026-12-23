@@ -1,0 +1,98 @@
+[
+  {
+    "track": "T0_sim_report_0.32",
+    "seed": 0,
+    "params": {
+      "logistic_regression": {
+        "alpha": 3.7665768415992953
+      },
+      "lightgbm": {
+        "n_estimators": 106,
+        "learning_rate": 0.11651236696585494,
+        "num_leaves": 32,
+        "min_child_samples": 26
+      },
+      "xgboost": {
+        "n_estimators": 105,
+        "max_depth": 3,
+        "learning_rate": 0.10215957092448429
+      },
+      "ft_transformer": {
+        "lr": 0.005176340429875837,
+        "d_model": 16
+      },
+      "stgcn": {
+        "lr": 0.00852084800119005,
+        "d_model": 16
+      },
+      "halo": {
+        "lr": 0.00852084800119005
+      },
+      "halo_single": {
+        "lr": 0.005176340429875837
+      },
+      "halo_v2": {
+        "lr": 0.005176340429875837,
+        "d_model": 64,
+        "members": 2,
+        "batch_size": 256,
+        "dropout": 0.1,
+        "lr_alpha": 3.7665768415992953,
+        "lgb_params": {
+          "n_estimators": 106,
+          "learning_rate": 0.11651236696585494,
+          "num_leaves": 32,
+          "min_child_samples": 26
+        }
+      }
+    }
+  },
+  {
+    "track": "real_mudumalai",
+    "seed": 0,
+    "params": {
+      "logistic_regression": {
+        "alpha": 3.7665768415992953
+      },
+      "lightgbm": {
+        "n_estimators": 106,
+        "learning_rate": 0.11651236696585494,
+        "num_leaves": 32,
+        "min_child_samples": 26
+      },
+      "xgboost": {
+        "n_estimators": 106,
+        "max_depth": 4,
+        "learning_rate": 0.09413329677326954
+      },
+      "ft_transformer": {
+        "lr": 0.005176340429875837,
+        "d_model": 16
+      },
+      "stgcn": {
+        "lr": 0.005176340429875837,
+        "d_model": 16
+      },
+      "halo": {
+        "lr": 0.005176340429875837
+      },
+      "halo_single": {
+        "lr": 0.005176340429875837
+      },
+      "halo_v2": {
+        "lr": 0.005176340429875837,
+        "d_model": 64,
+        "members": 2,
+        "batch_size": 256,
+        "dropout": 0.1,
+        "lr_alpha": 3.7665768415992953,
+        "lgb_params": {
+          "n_estimators": 106,
+          "learning_rate": 0.11651236696585494,
+          "num_leaves": 32,
+          "min_child_samples": 26
+        }
+      }
+    }
+  }
+]

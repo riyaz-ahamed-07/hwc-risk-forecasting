@@ -50,3 +50,13 @@ y ~ Bernoulli(sigmoid(eta))
 ```
 
 `wildlife_count_t` and `rain_mm_t` are week-`t` quantities. The exact coefficients are in `experiments/configurations/default.yaml` and are repeated by `data/processed/main/label_rule.txt` after a build. This is not a record of observed conflict.
+
+## A5 - HALO-Net v2 residual score
+
+HALO-Net v2 does not replace the original HALO-Net. The original network remains a baseline.
+
+1. Fit logistic regression on the training rows of the shared tree matrix. Optionally fit LightGBM with the already chosen tree hyperparameters. Choose logistic, LightGBM, or the mean of those two logits by monitor ROC-AUC.
+2. Train a residual MLP on minibatches of the training rows. The last layer starts at zero, so the initial score equals the anchor logit. Early stopping uses monitor BCE.
+3. Average residual members from different seeds. Choose a gate in `{0, 0.25, 0.5, 0.75, 1}` on monitor ROC-AUC. Gate 0 keeps the anchor.
+4. Fit temperature on monitor logits only. Test labels are not used for the anchor choice, the gate, or the temperature.
+5. Extra history columns use labels from weeks before `t` only.

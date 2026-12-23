@@ -1,0 +1,36 @@
+{
+  "mudumalai": {
+    "power": {
+      "cells_requested": 8,
+      "cells_with_weather": 8,
+      "skipped": ""
+    },
+    "gbif": {
+      "queried": true,
+      "records": 1,
+      "skipped": ""
+    },
+    "elevation": {
+      "cells": 12,
+      "skipped": ""
+    }
+  },
+  "dudhwa": {
+    "skipped": "not requested by this config"
+  },
+  "karnataka_leopard": {
+    "skipped": "not requested by this config"
+  },
+  "akita": {
+    "skipped": "not requested by this config"
+  },
+  "parks_canada": {
+    "skipped": "not requested by this config"
+  },
+  "thailand_hec": {
+    "skipped": "not requested by this config"
+  },
+  "mudumu": {
+    "skipped": "not requested by this config"
+  }
+}

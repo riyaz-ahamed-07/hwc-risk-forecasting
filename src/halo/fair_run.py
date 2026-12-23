@@ -613,7 +613,7 @@ def run(config_path: str | None = None) -> Path:
         paired_payload["halo_v2"] = paired_v2
     if paired_payload:
         (out / "paired_test.json").write_text(json.dumps(paired_payload, indent=2), encoding="utf-8")
-    _write_halo_values(out, metrics, triage, ablation)
+    _write_halo_values(out, metrics, triage, ablation, write_paper=bool(cfg.get("write_paper_json", True)))
     print("wrote", out)
     return out
 
@@ -773,7 +773,7 @@ def _delta(ablation: pd.DataFrame, track: str, removed: str, column: str):
     return round(float(gone - full), 3)
 
 
-def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, ablation: pd.DataFrame) -> None:
+def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, ablation: pd.DataFrame, write_paper: bool = True) -> None:
     """Schema matches the paper placeholder. Null means this CPU run did not produce that cell."""
     def cell(track, model, target, column):
         return _mean(metrics, track, model, target, column)
@@ -935,9 +935,10 @@ def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, a
     }
     text = json.dumps(payload, indent=2)
     (out / "halo_values.json").write_text(text, encoding="utf-8")
-    paper = ROOT / "results"
-    paper.mkdir(parents=True, exist_ok=True)
-    (paper / "halo_values.json").write_text(text, encoding="utf-8")
+    if write_paper:
+        paper = ROOT / "results"
+        paper.mkdir(parents=True, exist_ok=True)
+        (paper / "halo_values.json").write_text(text, encoding="utf-8")
 
 
 def main() -> None:

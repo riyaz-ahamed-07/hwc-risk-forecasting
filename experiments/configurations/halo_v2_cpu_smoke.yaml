@@ -1,6 +1,7 @@
 # Small CPU smoke for HALO-Net v2. Not the fair 5-seed comparison.
 project: hwc-shift-v2-smoke
 results_dir: experiments/results/hwc_shift_v2_smoke
+write_paper_json: false
 seed: 42
 seeds: [0]
 n_trials: 2

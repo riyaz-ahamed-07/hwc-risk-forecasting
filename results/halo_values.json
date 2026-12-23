@@ -1,5 +1,5 @@
 {
-  "note": "Filled from the CPU fair run in experiments/results/hwc_shift_v3, not from a Colab T4 training run. SIMULATED columns are T0. T1 is the Mudumalai temporal test. T3 is the Akita temporal test. miss and verify are the adaptive triage result on T0, evaluated against latent z. Null means that model or component was not run. Ablation deltas use a separate fixed learning rate, not the Optuna-chosen model.",
+  "note": "Filled from the run in experiments/results/hwc_shift_v4, not from a hand-typed table. SIMULATED columns are T0. T1 is the Mudumalai temporal test. T3 is the Akita temporal test. miss and verify are the adaptive triage result on T0, evaluated against latent z. Null means that model or component was not run. Ablation deltas use a separate fixed learning rate, not the Optuna-chosen model. HALO-Net v2 is the residual model anchored on a monitor-chosen baseline logit.",
   "label_note": "T0 is SIMULATED. T1 and T3 are real incident labels.",
   "schema": {
     "main": [
@@ -33,15 +33,21 @@
     "description": "legacy_miss is one threshold from the raw calibration miss rate, applied unchanged to the later test block. static_latent_miss refits that threshold with the finite-sample bound but still does not adapt. latent_miss refits the bound week by week, drops the original calibration block after 8 weeks and 20 positives, and updates alpha with ACI.",
     "logistic_regression": {
       "legacy_miss": 0.12,
-      "static_latent_miss": 0.115,
-      "adaptive_latent_miss": 0.09,
-      "verify_fraction": 0.398
+      "static_latent_miss": 0.117,
+      "adaptive_latent_miss": 0.095,
+      "verify_fraction": 0.383
     },
     "halo": {
-      "legacy_miss": 0.166,
-      "static_latent_miss": 0.162,
-      "adaptive_latent_miss": 0.123,
-      "verify_fraction": 0.434
+      "legacy_miss": 0.172,
+      "static_latent_miss": 0.167,
+      "adaptive_latent_miss": 0.121,
+      "verify_fraction": 0.435
+    },
+    "halo_v2": {
+      "legacy_miss": 0.127,
+      "static_latent_miss": 0.113,
+      "adaptive_latent_miss": 0.091,
+      "verify_fraction": 0.42
     }
   },
   "main": [
@@ -81,35 +87,35 @@
     {
       "model": "Logistic regression",
       "t0_roc": 0.772,
-      "t0_p10": 0.86,
-      "t1_roc": 0.622,
-      "t1_ap": 0.239,
-      "t3_roc": 0.892,
-      "t3_ece": 0.027,
-      "miss": 0.09,
-      "verify": 0.398
+      "t0_p10": 0.8,
+      "t1_roc": 0.655,
+      "t1_ap": 0.252,
+      "t3_roc": 0.897,
+      "t3_ece": 0.035,
+      "miss": 0.095,
+      "verify": 0.383
     },
     {
       "model": "LightGBM",
-      "t0_roc": 0.754,
-      "t0_p10": 0.7,
-      "t1_roc": 0.577,
-      "t1_ap": 0.199,
-      "t3_roc": 0.884,
+      "t0_roc": 0.75,
+      "t0_p10": 0.62,
+      "t1_roc": 0.514,
+      "t1_ap": 0.13,
+      "t3_roc": 0.885,
       "t3_ece": 0.037,
-      "miss": 0.077,
-      "verify": 0.467
+      "miss": 0.081,
+      "verify": 0.461
     },
     {
       "model": "XGBoost",
       "t0_roc": 0.761,
-      "t0_p10": 0.66,
-      "t1_roc": 0.564,
-      "t1_ap": 0.164,
-      "t3_roc": 0.887,
-      "t3_ece": 0.112,
-      "miss": 0.099,
-      "verify": 0.387
+      "t0_p10": 0.72,
+      "t1_roc": 0.493,
+      "t1_ap": 0.123,
+      "t3_roc": 0.889,
+      "t3_ece": 0.109,
+      "miss": 0.095,
+      "verify": 0.407
     },
     {
       "model": "TabPFN v2",
@@ -125,25 +131,25 @@
     },
     {
       "model": "FT-Transformer",
-      "t0_roc": 0.675,
-      "t0_p10": 0.72,
-      "t1_roc": 0.509,
-      "t1_ap": 0.212,
-      "t3_roc": 0.754,
-      "t3_ece": 0.07,
-      "miss": 0.068,
-      "verify": 0.592
+      "t0_roc": 0.679,
+      "t0_p10": 0.5,
+      "t1_roc": 0.592,
+      "t1_ap": 0.237,
+      "t3_roc": 0.8,
+      "t3_ece": 0.091,
+      "miss": 0.071,
+      "verify": 0.583
     },
     {
       "model": "STGCN",
-      "t0_roc": 0.673,
+      "t0_roc": 0.638,
       "t0_p10": 0.58,
-      "t1_roc": 0.565,
-      "t1_ap": 0.211,
-      "t3_roc": 0.863,
-      "t3_ece": 0.062,
-      "miss": 0.086,
-      "verify": 0.518
+      "t1_roc": 0.597,
+      "t1_ap": 0.231,
+      "t3_roc": 0.875,
+      "t3_ece": 0.044,
+      "miss": 0.087,
+      "verify": 0.545
     },
     {
       "model": "HALO-Net, single head (no $\\rho$)",
@@ -158,14 +164,25 @@
     },
     {
       "model": "HALO-Net",
-      "t0_roc": 0.704,
+      "t0_roc": 0.706,
       "t0_p10": 0.44,
       "t1_roc": 0.598,
       "t1_ap": 0.192,
       "t3_roc": 0.86,
       "t3_ece": 0.174,
-      "miss": 0.123,
-      "verify": 0.434
+      "miss": 0.121,
+      "verify": 0.435
+    },
+    {
+      "model": "HALO-Net v2",
+      "t0_roc": 0.772,
+      "t0_p10": 0.86,
+      "t1_roc": 0.656,
+      "t1_ap": 0.253,
+      "t3_roc": 0.896,
+      "t3_ece": 0.024,
+      "miss": 0.091,
+      "verify": 0.42
     }
   ],
   "ablation": [
