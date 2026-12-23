@@ -1,0 +1,294 @@
+{
+  "note": "Filled from the run in experiments/results/hwc_shift_v4, not from a hand-typed table. SIMULATED columns are T0. T1 is the Mudumalai temporal test. T3 is the Akita temporal test. miss and verify are the adaptive triage result on T0, evaluated against latent z. Null means that model or component was not run. Ablation deltas use a separate fixed learning rate, not the Optuna-chosen model. HALO-Net v2 is the residual model anchored on a monitor-chosen baseline logit.",
+  "label_note": "T0 is SIMULATED. T1 and T3 are real incident labels.",
+  "schema": {
+    "main": [
+      "model",
+      "t0_roc",
+      "t0_p10",
+      "t1_roc",
+      "t1_ap",
+      "t3_roc",
+      "t3_ece",
+      "miss",
+      "verify"
+    ],
+    "ablation": [
+      "removed",
+      "d_roc_t0",
+      "d_p10_t0",
+      "d_ap_t1",
+      "d_ece"
+    ],
+    "t0": "simulator report rate 0.32, temporal test, latent z_true",
+    "t1": "Mudumalai temporal test, reported incidents",
+    "t3": "Akita temporal test, reported incidents",
+    "miss": "adaptive no-alert miss rate on T0 against latent z",
+    "verify": "fraction of T0 temporal-test rows sent to verify"
+  },
+  "triage_fix": {
+    "alpha": 0.1,
+    "track": "T0_sim_report_0.32",
+    "label_note": "SIMULATED",
+    "description": "legacy_miss is one threshold from the raw calibration miss rate, applied unchanged to the later test block. static_latent_miss refits that threshold with the finite-sample bound but still does not adapt. latent_miss refits the bound week by week, drops the original calibration block after 8 weeks and 20 positives, and updates alpha with ACI.",
+    "logistic_regression": {
+      "legacy_miss": 0.12,
+      "static_latent_miss": 0.117,
+      "adaptive_latent_miss": 0.095,
+      "verify_fraction": 0.383
+    },
+    "halo": {
+      "legacy_miss": 0.172,
+      "static_latent_miss": 0.167,
+      "adaptive_latent_miss": 0.121,
+      "verify_fraction": 0.435
+    },
+    "halo_v2": {
+      "legacy_miss": 0.127,
+      "static_latent_miss": 0.113,
+      "adaptive_latent_miss": 0.091,
+      "verify_fraction": 0.42
+    }
+  },
+  "main": [
+    {
+      "model": "Oracle $p_z$ (simulator)",
+      "t0_roc": 0.822,
+      "t0_p10": 0.9,
+      "t1_roc": "--",
+      "t1_ap": "--",
+      "t3_roc": "--",
+      "t3_ece": "--",
+      "miss": "--",
+      "verify": "--"
+    },
+    {
+      "model": "Persistence",
+      "t0_roc": 0.68,
+      "t0_p10": 0.3,
+      "t1_roc": 0.66,
+      "t1_ap": 0.218,
+      "t3_roc": 0.866,
+      "t3_ece": 0.056,
+      "miss": 0.056,
+      "verify": 0.589
+    },
+    {
+      "model": "Recency hotspot",
+      "t0_roc": 0.712,
+      "t0_p10": 0.3,
+      "t1_roc": 0.621,
+      "t1_ap": 0.21,
+      "t3_roc": 0.868,
+      "t3_ece": 0.03,
+      "miss": 0.095,
+      "verify": 0.463
+    },
+    {
+      "model": "Logistic regression",
+      "t0_roc": 0.772,
+      "t0_p10": 0.8,
+      "t1_roc": 0.655,
+      "t1_ap": 0.252,
+      "t3_roc": 0.897,
+      "t3_ece": 0.035,
+      "miss": 0.095,
+      "verify": 0.383
+    },
+    {
+      "model": "LightGBM",
+      "t0_roc": 0.75,
+      "t0_p10": 0.62,
+      "t1_roc": 0.514,
+      "t1_ap": 0.13,
+      "t3_roc": 0.885,
+      "t3_ece": 0.037,
+      "miss": 0.081,
+      "verify": 0.461
+    },
+    {
+      "model": "XGBoost",
+      "t0_roc": 0.761,
+      "t0_p10": 0.72,
+      "t1_roc": 0.493,
+      "t1_ap": 0.123,
+      "t3_roc": 0.889,
+      "t3_ece": 0.109,
+      "miss": 0.095,
+      "verify": 0.407
+    },
+    {
+      "model": "TabPFN v2",
+      "t0_roc": null,
+      "t0_p10": null,
+      "t1_roc": null,
+      "t1_ap": null,
+      "t3_roc": null,
+      "t3_ece": null,
+      "miss": null,
+      "verify": null,
+      "reason": "not installed in this CPU run"
+    },
+    {
+      "model": "FT-Transformer",
+      "t0_roc": 0.679,
+      "t0_p10": 0.5,
+      "t1_roc": 0.592,
+      "t1_ap": 0.237,
+      "t3_roc": 0.8,
+      "t3_ece": 0.091,
+      "miss": 0.071,
+      "verify": 0.583
+    },
+    {
+      "model": "STGCN",
+      "t0_roc": 0.638,
+      "t0_p10": 0.58,
+      "t1_roc": 0.597,
+      "t1_ap": 0.231,
+      "t3_roc": 0.875,
+      "t3_ece": 0.044,
+      "miss": 0.087,
+      "verify": 0.545
+    },
+    {
+      "model": "HALO-Net, single head (no $\\rho$)",
+      "t0_roc": 0.712,
+      "t0_p10": 0.42,
+      "t1_roc": 0.601,
+      "t1_ap": 0.195,
+      "t3_roc": 0.859,
+      "t3_ece": 0.19,
+      "miss": 0.092,
+      "verify": 0.481
+    },
+    {
+      "model": "HALO-Net",
+      "t0_roc": 0.706,
+      "t0_p10": 0.44,
+      "t1_roc": 0.598,
+      "t1_ap": 0.192,
+      "t3_roc": 0.86,
+      "t3_ece": 0.174,
+      "miss": 0.121,
+      "verify": 0.435
+    },
+    {
+      "model": "HALO-Net v2",
+      "t0_roc": 0.772,
+      "t0_p10": 0.86,
+      "t1_roc": 0.656,
+      "t1_ap": 0.253,
+      "t3_roc": 0.896,
+      "t3_ece": 0.024,
+      "miss": 0.091,
+      "verify": 0.42
+    }
+  ],
+  "ablation": [
+    {
+      "removed": "$-$ FM tokens (hand features)",
+      "d_roc_t0": null,
+      "d_p10_t0": null,
+      "d_ap_t1": null,
+      "d_ece": null,
+      "reason": "no foundation-model embeddings were computed in this run"
+    },
+    {
+      "removed": "$-$ S2 multi-region pretraining",
+      "d_roc_t0": null,
+      "d_p10_t0": null,
+      "d_ap_t1": null,
+      "d_ece": null,
+      "reason": "multi-region pretraining was not implemented"
+    },
+    {
+      "removed": "$-$ S1 simulator pretraining",
+      "d_roc_t0": null,
+      "d_p10_t0": null,
+      "d_ap_t1": null,
+      "d_ece": null,
+      "reason": "simulator pretraining was not implemented"
+    },
+    {
+      "removed": "$-$ graph edges (C3)",
+      "d_roc_t0": 0.005,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.002,
+      "d_ece": 0.001,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ corridor edges",
+      "d_roc_t0": null,
+      "d_p10_t0": null,
+      "d_ap_t1": null,
+      "d_ece": null,
+      "reason": "the hidden corridor graph is not a model input; only grid adjacency is used"
+    },
+    {
+      "removed": "$-$ STPP head (weekly BCE)",
+      "d_roc_t0": -0.37,
+      "d_p10_t0": -0.4,
+      "d_ap_t1": -0.058,
+      "d_ece": -0.134,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "\\textbf{$-$ reporting head (single head)}",
+      "d_roc_t0": 0.0,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.001,
+      "d_ece": 0.039,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ media covariate in $\\rho$",
+      "d_roc_t0": null,
+      "d_p10_t0": null,
+      "d_ap_t1": null,
+      "d_ece": null,
+      "reason": "no media series was joined"
+    },
+    {
+      "removed": "$-$ ModDrop / absent tokens",
+      "d_roc_t0": 0.0,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": -0.0,
+      "d_ece": 0.0,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ MMoE and auxiliary heads",
+      "d_roc_t0": -0.004,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.001,
+      "d_ece": -0.012,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ DANN (C8)",
+      "d_roc_t0": 0.0,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.0,
+      "d_ece": 0.0,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ aggregate loss (C9)",
+      "d_roc_t0": 0.014,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.006,
+      "d_ece": 0.024,
+      "reason": "delta = fixed-learning-rate model without the component, minus the fixed-learning-rate full model. T0 is SIMULATED latent z. T1 AP is Mudumalai reported labels. d_ece is Akita reported-label ECE."
+    },
+    {
+      "removed": "$-$ adaptive / weighted conformal",
+      "d_roc_t0": 0.0,
+      "d_p10_t0": 0.0,
+      "d_ap_t1": 0.0,
+      "d_ece": 0.0,
+      "reason": "conformal triage does not change ranking scores, so these deltas are 0 by construction"
+    }
+  ]
+}

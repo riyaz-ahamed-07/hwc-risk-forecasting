@@ -1,0 +1,40 @@
+# Colab T4. Same folds as the CPU protocol. Sized so a free T4 session can finish.
+# HALO-Net v2 uses minibatches. The original HALO-Net stays as a baseline row.
+project: hwc-shift-v2-fair-t4
+results_dir: experiments/results/hwc_shift_v2_t4
+seed: 42
+seeds: [0, 1, 2, 3, 4]
+n_trials: 8
+halo_epochs: 20
+trial_epochs: 6
+halo_v2_epochs: 30
+halo_v2_trial_epochs: 10
+halo_v2_members: 3
+halo_v2_batch_size: 512
+halo_v2_dropout: 0.1
+halo_v2_widths: [64, 128]
+halo_v2_ablation_epochs: 16
+patience: 5
+ablation_seeds: [0]
+ablation_epochs: 12
+ablation_lr: 0.003
+geo_seed: 42
+torch_widths: [32, 64]
+alpha: 0.1
+aci_gamma: 0.05
+alert_k: 10
+bootstrap: 200
+max_power_cells: 24
+alpha_grid: [0.05, 0.1, 0.2, 0.3]
+run_geographic: true
+run_ablations: true
+run_v2_ablations: true
+focus_tracks:
+  - T0_sim_report_0.32
+  - real_mudumalai
+  - real_akita
+extra_tracks:
+  - real_dudhwa
+  - real_karnataka_leopard
+  - real_parks_canada
+  - real_mudumu

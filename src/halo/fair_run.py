@@ -24,6 +24,7 @@ from src.halo.covariates import attach_elevation, attach_gbif, attach_power
 from src.halo.sources import available_tracks, events_to_panel
 from src.halo.splits import assign_geographic, assign_temporal
 from src.halo.train import RunningScaler, fit_halo, focal_bce
+from src.halo.train_v2 import fit_halo_v2
 from src.halo.triage import domain_weights, legacy_empirical_tau, miss_rate, run_triage, triage
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -87,7 +88,16 @@ def _torch_predict(kind: str, x_train, y_train, x_all, nbr_all, seed: int, epoch
     return out.detach().cpu().numpy()
 
 
-def tune_and_fit(frame: pd.DataFrame, seed: int, n_trials: int, halo_epochs: int, trial_epochs: int, widths: list[int] | None = None, patience: int = 3) -> tuple[dict, dict]:
+def tune_and_fit(
+    frame: pd.DataFrame,
+    seed: int,
+    n_trials: int,
+    halo_epochs: int,
+    trial_epochs: int,
+    widths: list[int] | None = None,
+    patience: int = 3,
+    v2: dict | None = None,
+) -> tuple[dict, dict]:
     """One Optuna study per model, then a refit at ``seed``. Studies share the validation block."""
     work = _monitor_split(frame)
     train = work["split"].to_numpy() == "train"
@@ -183,14 +193,65 @@ def tune_and_fit(frame: pd.DataFrame, seed: int, n_trials: int, halo_epochs: int
             region_col="region" if "region" in work.columns else None,
         )
         scores[name] = pred
+    v2 = v2 or {}
+    v2_widths = list(v2.get("widths", [64, 128]))
+    v2_epochs = int(v2.get("epochs", halo_epochs))
+    v2_trial_epochs = int(v2.get("trial_epochs", trial_epochs))
+    v2_members = int(v2.get("members", 3))
+    v2_batch = int(v2.get("batch_size", 256))
+    v2_dropout = float(v2.get("dropout", 0.1))
+    lgb_clean = {k: (int(v) if isinstance(v, (int, np.integer)) else float(v)) for k, v in lgb_params.items()}
+
+    def halo_v2_obj(trial):
+        lr = trial.suggest_float("lr", 1e-3, 2e-2, log=True)
+        d_model = trial.suggest_categorical("d_model", v2_widths)
+        pred = fit_halo_v2(
+            work,
+            epochs=v2_trial_epochs,
+            patience=min(2, patience),
+            lr=lr,
+            seed=seed,
+            d_model=int(d_model),
+            batch_size=v2_batch,
+            dropout=v2_dropout,
+            members=1,
+            lr_alpha=float(best_alpha),
+            lgb_params=lgb_clean,
+        )
+        rank = pred["psi"]
+        return _auc(y[val], rank[val])
+
+    v2_params = study("halo_v2", halo_v2_obj)
+    scores["halo_v2"] = fit_halo_v2(
+        work,
+        epochs=v2_epochs,
+        patience=patience,
+        lr=float(v2_params["lr"]),
+        seed=seed,
+        d_model=int(v2_params["d_model"]),
+        batch_size=v2_batch,
+        dropout=v2_dropout,
+        members=v2_members,
+        lr_alpha=float(best_alpha),
+        lgb_params=lgb_clean,
+    )
     params = {
         "logistic_regression": {"alpha": float(best_alpha)},
-        "lightgbm": {k: (int(v) if isinstance(v, (int, np.integer)) else float(v)) for k, v in lgb_params.items()},
+        "lightgbm": lgb_clean,
         "xgboost": {k: (int(v) if isinstance(v, (int, np.integer)) else float(v)) for k, v in xgb_params.items()},
         "ft_transformer": {"lr": float(torch_params["ft_transformer"]["lr"]), "d_model": int(torch_params["ft_transformer"]["d_model"])},
         "stgcn": {"lr": float(torch_params["stgcn"]["lr"]), "d_model": int(torch_params["stgcn"]["d_model"])},
         "halo": {"lr": float(halo_params["lr"])},
         "halo_single": {"lr": float(single_params["lr"])},
+        "halo_v2": {
+            "lr": float(v2_params["lr"]),
+            "d_model": int(v2_params["d_model"]),
+            "members": v2_members,
+            "batch_size": v2_batch,
+            "dropout": v2_dropout,
+            "lr_alpha": float(best_alpha),
+            "lgb_params": lgb_clean,
+        },
     }
     return scores, params
 
@@ -229,7 +290,12 @@ def _load_tracks(cfg: dict) -> dict[str, pd.DataFrame]:
     tracks["T0_sim_report_0.32"] = sim
     cache = ROOT / "data" / "hwc_shift_raw" / "power_tracks"
     notes = {}
+    wanted = set(cfg.get("focus_tracks", [])) | set(cfg.get("extra_tracks", []))
     for name, events in available_tracks().items():
+        track_name = f"real_{name}"
+        if wanted and track_name not in wanted and name not in wanted:
+            notes[name] = {"skipped": "not requested by this config"}
+            continue
         if "date_precision" in events.columns and events["date_precision"].eq("season").all():
             notes[name] = {"skipped": "season resolution only"}
             continue
@@ -293,7 +359,7 @@ def _summarise_metrics(y, p, weeks, n_boot: int = 200, seed: int = 0) -> dict:
     }
 
 
-def fit_from_params(frame: pd.DataFrame, seed: int, params: dict, halo_epochs: int, patience: int) -> dict:
+def fit_from_params(frame: pd.DataFrame, seed: int, params: dict, halo_epochs: int, patience: int, v2: dict | None = None) -> dict:
     """Refit every model at hyperparameters already chosen on the temporal validation block."""
     work = _monitor_split(frame)
     train = work["split"].to_numpy() == "train"
@@ -324,6 +390,22 @@ def fit_from_params(frame: pd.DataFrame, seed: int, params: dict, halo_epochs: i
             region_col="region" if "region" in work.columns else None,
         )
         scores[name] = pred
+    if "halo_v2" in params:
+        v2 = v2 or {}
+        spec = params["halo_v2"]
+        scores["halo_v2"] = fit_halo_v2(
+            work,
+            epochs=int(v2.get("epochs", halo_epochs)),
+            patience=patience,
+            lr=float(spec["lr"]),
+            seed=seed,
+            d_model=int(spec["d_model"]),
+            batch_size=int(spec.get("batch_size", v2.get("batch_size", 256))),
+            dropout=float(spec.get("dropout", v2.get("dropout", 0.1))),
+            members=int(spec.get("members", v2.get("members", 3))),
+            lr_alpha=float(spec.get("lr_alpha", params.get("logistic_regression", {}).get("alpha", 1.0))),
+            lgb_params=spec.get("lgb_params", params.get("lightgbm")),
+        )
     return scores
 
 
@@ -370,10 +452,12 @@ def _consume(name, frame, fitted, split_name, seed, cfg, metric_rows, triage_row
             values = pred["psi"] if has_z else pred["p_obs"]
             reported = pred["p_obs"]
             rho = pred.get("rho")
+            uncertainty = pred.get("uncertainty")
         else:
             values = np.asarray(pred, dtype=float)
             reported = values
             rho = None
+            uncertainty = None
         stats = _summarise_metrics(z[test] if has_z else y[test], values[test], weeks[test], n_boot=int(cfg.get("bootstrap", 200)), seed=seed)
         metric_rows.append({"track": name, "model": model, "seed": seed, "split": split_name, "target": "z_true" if has_z else "y", "label_note": note, **stats})
         if has_z:
@@ -386,6 +470,7 @@ def _consume(name, frame, fitted, split_name, seed, cfg, metric_rows, triage_row
             rho=rho if isinstance(pred, dict) else None,
             distance=distance, z_for_rho=z if has_z else None,
             weights=weights,
+            uncertainty=None if uncertainty is None else np.asarray(uncertainty),
         )
         legacy = _legacy_miss(result["rank_scores"], y, z if has_z else None, calib, test, float(cfg["alpha"]), int(cfg["alert_k"]))
         triage_rows.append({
@@ -405,7 +490,7 @@ def _consume(name, frame, fitted, split_name, seed, cfg, metric_rows, triage_row
             "evaluated_against": result["evaluated_against"],
             "label_note": note,
         })
-        if split_name == "temporal" and name == "T0_sim_report_0.32" and seed == int(cfg["seeds"][0]) and model in {"logistic_regression", "halo"}:
+        if split_name == "temporal" and name == "T0_sim_report_0.32" and seed == int(cfg["seeds"][0]) and model in {"logistic_regression", "halo", "halo_v2"}:
             stored[model] = (reported, result["rank_scores"], y, z, weeks, calib, test)
             for alpha in cfg.get("alpha_grid", [0.05, 0.1, 0.2, 0.3]):
                 swept = run_triage(
@@ -445,19 +530,28 @@ def run(config_path: str | None = None) -> Path:
         for seed in cfg["seeds"]:
             print(" ", name, "seed", seed, flush=True)
             try:
+                v2_cfg = {
+                    "epochs": int(cfg.get("halo_v2_epochs", cfg["halo_epochs"])),
+                    "trial_epochs": int(cfg.get("halo_v2_trial_epochs", cfg["trial_epochs"])),
+                    "widths": list(cfg.get("halo_v2_widths", [64, 128])),
+                    "members": int(cfg.get("halo_v2_members", 3)),
+                    "batch_size": int(cfg.get("halo_v2_batch_size", 256)),
+                    "dropout": float(cfg.get("halo_v2_dropout", 0.1)),
+                }
                 fitted, params = tune_and_fit(
                     prepared, int(seed), int(cfg["n_trials"]), int(cfg["halo_epochs"]), int(cfg["trial_epochs"]),
                     widths=list(cfg.get("torch_widths", [16, 32])), patience=int(cfg.get("patience", 3)),
+                    v2=v2_cfg,
                 )
             except Exception as exc:
                 print("  failed", name, seed, exc)
                 continue
             param_log.append({"track": name, "seed": int(seed), "params": params})
             _consume(name, prepared, fitted, "temporal", int(seed), cfg, metric_rows, triage_rows, alpha_rows, stored, weights=None)
-            geo = as_geographic(prepared, int(cfg.get("geo_seed", 42)))
+            geo = as_geographic(prepared, int(cfg.get("geo_seed", 42))) if cfg.get("run_geographic", True) else None
             if geo is not None and params:
                 try:
-                    geo_scores = fit_from_params(geo, int(seed), params, int(cfg["halo_epochs"]), int(cfg.get("patience", 3)))
+                    geo_scores = fit_from_params(geo, int(seed), params, int(cfg["halo_epochs"]), int(cfg.get("patience", 3)), v2=v2_cfg)
                 except Exception as exc:
                     print("  geographic failed", name, seed, exc)
                     geo_scores = {}
@@ -483,9 +577,12 @@ def run(config_path: str | None = None) -> Path:
             precision_at_10=("precision_at_10", "mean"), n=("n", "first"), n_positive=("n_positive", "first"), n_seeds=("seed", "nunique"),
         )
         summary.to_csv(out / "metrics_summary.csv", index=False)
-    ablation = _run_ablations(kept_frames, cfg, out)
+    ablation = _run_ablations(kept_frames, cfg, out) if cfg.get("run_ablations", True) else pd.DataFrame()
     if len(ablation):
         ablation.to_csv(out / "ablation_by_seed.csv", index=False)
+    v2_ablation = _run_v2_ablations(kept_frames, cfg, out) if cfg.get("run_v2_ablations", True) else pd.DataFrame()
+    if len(v2_ablation):
+        v2_ablation.to_csv(out / "halo_v2_ablation_by_seed.csv", index=False)
     if alpha_rows:
         pd.DataFrame(alpha_rows).to_csv(out / "miss_vs_alpha.csv", index=False)
         _plot(out)
@@ -501,13 +598,22 @@ def run(config_path: str | None = None) -> Path:
                     "label_note": "SIMULATED",
                 })
         pd.DataFrame(pk_rows).to_csv(out / "precision_at_k.csv", index=False)
+    paired_payload = {}
     if "logistic_regression" in stored and "halo" in stored:
         _, rank_lr, y0, z0, weeks0, _, test0 = stored["logistic_regression"]
         _, rank_h, _, _, _, _, _ = stored["halo"]
         paired = paired_bootstrap(z0[test0], rank_h[test0], rank_lr[test0], weeks0[test0], n_boot=int(cfg.get("bootstrap", 200)))
         paired.update({"comparison": "halo_minus_logistic_on_z", "track": "T0_sim_report_0.32", "label_note": "SIMULATED"})
-        (out / "paired_test.json").write_text(json.dumps(paired, indent=2), encoding="utf-8")
-    _write_halo_values(out, metrics, triage, ablation)
+        paired_payload["halo"] = paired
+    if "logistic_regression" in stored and "halo_v2" in stored:
+        _, rank_lr, y0, z0, weeks0, _, test0 = stored["logistic_regression"]
+        _, rank_v2, _, _, _, _, _ = stored["halo_v2"]
+        paired_v2 = paired_bootstrap(z0[test0], rank_v2[test0], rank_lr[test0], weeks0[test0], n_boot=int(cfg.get("bootstrap", 200)))
+        paired_v2.update({"comparison": "halo_v2_minus_logistic_on_z", "track": "T0_sim_report_0.32", "label_note": "SIMULATED"})
+        paired_payload["halo_v2"] = paired_v2
+    if paired_payload:
+        (out / "paired_test.json").write_text(json.dumps(paired_payload, indent=2), encoding="utf-8")
+    _write_halo_values(out, metrics, triage, ablation, write_paper=bool(cfg.get("write_paper_json", True)))
     print("wrote", out)
     return out
 
@@ -518,7 +624,7 @@ def _plot(out: Path) -> None:
     import matplotlib.pyplot as plt
     curve = pd.read_csv(out / "miss_vs_alpha.csv")
     fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.8))
-    for model, ax_i in (("logistic_regression", 0), ("halo", 1)):
+    for model, ax_i in (("logistic_regression", 0), ("halo_v2", 1)):
         part = curve[curve["model"] == model]
         if part.empty:
             continue
@@ -592,6 +698,56 @@ def _run_ablations(frames: dict, cfg: dict, out: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _run_v2_ablations(frames: dict, cfg: dict, out: Path) -> pd.DataFrame:
+    """Fixed learning rate residual ablations. Gate still uses monitor rows only."""
+    rows = []
+    wanted = [t for t in ("T0_sim_report_0.32", "real_mudumalai", "real_akita") if t in frames]
+    epochs = int(cfg.get("halo_v2_ablation_epochs", cfg.get("ablation_epochs", 8)))
+    lr = float(cfg.get("ablation_lr", 0.003))
+    patience = int(cfg.get("patience", 3))
+    d_model = int(cfg.get("halo_v2_widths", [64])[0])
+    flags = {
+        "full_fixed": {},
+        "no_residual": {"use_residual": False},
+        "no_stpp": {"use_stpp": False},
+    }
+    for track in wanted:
+        frame = frames[track]
+        has_z = "z_true" in frame.columns and frame["z_true"].notna().any()
+        test = frame["split"].to_numpy() == "test"
+        y = frame["y"].to_numpy(int)
+        z = frame["z_true"].to_numpy(int) if has_z else y
+        for seed in cfg.get("ablation_seeds", [0]):
+            for name, flag in flags.items():
+                print("  v2 ablation", track, name, "seed", seed, flush=True)
+                try:
+                    pred = fit_halo_v2(
+                        _monitor_split(frame),
+                        epochs=epochs,
+                        patience=patience,
+                        lr=lr,
+                        seed=int(seed),
+                        d_model=d_model,
+                        members=1,
+                        flags=flag,
+                    )
+                except Exception as exc:
+                    print("  v2 ablation failed", name, exc)
+                    continue
+                rank = pred["psi"]
+                point = _summarise_metrics(z[test], rank[test], frame["week_start"].astype(str).to_numpy()[test], n_boot=50, seed=int(seed))
+                reported = _summarise_metrics(y[test], pred["p_obs"][test], frame["week_start"].astype(str).to_numpy()[test], n_boot=20, seed=int(seed))
+                rows.append({
+                    "track": track, "removed": name, "seed": int(seed),
+                    "roc_auc": point["roc_auc"], "precision_at_10": point["precision_at_10"],
+                    "pr_auc": reported["pr_auc"], "ece": reported["ece"],
+                    "gate": pred.get("gate"), "anchor": pred.get("anchor"),
+                    "label_note": "SIMULATED" if track.startswith("T0") else "REAL",
+                })
+                pd.DataFrame(rows).to_csv(out / "halo_v2_ablation_by_seed.csv", index=False)
+    return pd.DataFrame(rows)
+
+
 def _mean(frame, track, model, target, column, split: str = "temporal"):
     if frame is None or len(frame) == 0 or "target" not in frame.columns:
         return None
@@ -617,7 +773,7 @@ def _delta(ablation: pd.DataFrame, track: str, removed: str, column: str):
     return round(float(gone - full), 3)
 
 
-def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, ablation: pd.DataFrame) -> None:
+def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, ablation: pd.DataFrame, write_paper: bool = True) -> None:
     """Schema matches the paper placeholder. Null means this CPU run did not produce that cell."""
     def cell(track, model, target, column):
         return _mean(metrics, track, model, target, column)
@@ -645,6 +801,7 @@ def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, a
         ("STGCN", "stgcn"),
         ("HALO-Net, single head (no $\\rho$)", "halo_single"),
         ("HALO-Net", "halo"),
+        ("HALO-Net v2", "halo_v2"),
     ]
     main = []
     for label, key in order:
@@ -738,7 +895,7 @@ def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, a
         return round(float(part[column].mean()), 3)
 
     payload = {
-        "note": "Filled from the CPU fair run in experiments/results/hwc_shift_v3, not from a Colab T4 training run. SIMULATED columns are T0. T1 is the Mudumalai temporal test. T3 is the Akita temporal test. miss and verify are the adaptive triage result on T0, evaluated against latent z. Null means that model or component was not run. Ablation deltas use a separate fixed learning rate, not the Optuna-chosen model.",
+        "note": f"Filled from the run in {out.relative_to(ROOT).as_posix()}, not from a hand-typed table. SIMULATED columns are T0. T1 is the Mudumalai temporal test. T3 is the Akita temporal test. miss and verify are the adaptive triage result on T0, evaluated against latent z. Null means that model or component was not run. Ablation deltas use a separate fixed learning rate, not the Optuna-chosen model. HALO-Net v2 is the residual model anchored on a monitor-chosen baseline logit.",
         "label_note": "T0 is SIMULATED. T1 and T3 are real incident labels.",
         "schema": {
             "main": ["model", "t0_roc", "t0_p10", "t1_roc", "t1_ap", "t3_roc", "t3_ece", "miss", "verify"],
@@ -766,15 +923,22 @@ def _write_halo_values(out: Path, metrics: pd.DataFrame, triage: pd.DataFrame, a
                 "adaptive_latent_miss": triage_mean("halo", "latent_miss"),
                 "verify_fraction": triage_mean("halo", "verify_fraction"),
             },
+            "halo_v2": {
+                "legacy_miss": triage_mean("halo_v2", "legacy_miss"),
+                "static_latent_miss": triage_mean("halo_v2", "static_latent_miss"),
+                "adaptive_latent_miss": triage_mean("halo_v2", "latent_miss"),
+                "verify_fraction": triage_mean("halo_v2", "verify_fraction"),
+            },
         },
         "main": main,
         "ablation": ablation_rows,
     }
     text = json.dumps(payload, indent=2)
     (out / "halo_values.json").write_text(text, encoding="utf-8")
-    paper = ROOT / "results"
-    paper.mkdir(parents=True, exist_ok=True)
-    (paper / "halo_values.json").write_text(text, encoding="utf-8")
+    if write_paper:
+        paper = ROOT / "results"
+        paper.mkdir(parents=True, exist_ok=True)
+        (paper / "halo_values.json").write_text(text, encoding="utf-8")
 
 
 def main() -> None:

@@ -1,0 +1,18 @@
+{
+  "halo": {
+    "diff": -0.08514085276891456,
+    "ci_low": -0.10356492386469458,
+    "ci_high": -0.06852255480048779,
+    "comparison": "halo_minus_logistic_on_z",
+    "track": "T0_sim_report_0.32",
+    "label_note": "SIMULATED"
+  },
+  "halo_v2": {
+    "diff": -0.00010431451639688615,
+    "ci_low": -0.00023644436083850585,
+    "ci_high": 5.016373084359976e-06,
+    "comparison": "halo_v2_minus_logistic_on_z",
+    "track": "T0_sim_report_0.32",
+    "label_note": "SIMULATED"
+  }
+}

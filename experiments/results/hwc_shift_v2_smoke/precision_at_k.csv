@@ -1,0 +1,16 @@
+model,k,precision_at_k,label_note
+logistic_regression,1,0.0,SIMULATED
+logistic_regression,5,0.8,SIMULATED
+logistic_regression,10,0.8,SIMULATED
+logistic_regression,20,0.75,SIMULATED
+logistic_regression,50,0.82,SIMULATED
+halo,1,1.0,SIMULATED
+halo,5,0.6,SIMULATED
+halo,10,0.7,SIMULATED
+halo,20,0.7,SIMULATED
+halo,50,0.72,SIMULATED
+halo_v2,1,0.0,SIMULATED
+halo_v2,5,0.8,SIMULATED
+halo_v2,10,0.8,SIMULATED
+halo_v2,20,0.75,SIMULATED
+halo_v2,50,0.82,SIMULATED

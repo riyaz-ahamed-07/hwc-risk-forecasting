@@ -427,6 +427,59 @@ Fixed-learning-rate ablations, one seed, 8 epochs. Delta is the model without th
 
 Weather and GBIF actually joined: Mudumalai 12 cells of NASA POWER and 1 GBIF record; Dudhwa 8 cells and 3 GBIF records; Akita 24 cells and 6 GBIF records; Karnataka 24 cells of POWER, GBIF skipped because the box spans 16.9 square degrees; Parks Canada 24 cells of POWER, no GBIF taxon list for that box; Mudumu has no coordinates, so weather and GBIF stay missing. Wildlife counts are lagged. Same-week occurrences are not features.
 
+## 11. HALO-Net v2
+
+HALO-Net v2 keeps the original HALO-Net as a baseline row. The v2 risk logit is a monitor-chosen baseline logit plus a neural residual. The residual starts at zero. A gate chosen on the monitor slice turns the residual off when it does not help that slice. The residual network is a wider MLP trained with minibatches, seed ensembling, and temperature scaling on monitor rows. The risk head sees the same feature matrix as logistic regression, LightGBM, and XGBoost, including `sp_dist_populated_km` and leakage-safe multi-week history (`hist_y_lag2`, `hist_y_lag3`, `hist_y_roll8`, `hist_y_roll26`, `hist_weeks_since`). Graph mixing, domain adaptation, and mixture of experts are not used in v2. The self-exciting history term is kept and can be gated off with the residual.
+
+The original failure modes that this run checked: `fit_halo` still takes one full-batch optimizer step per epoch; original HALO width stays `d_model=32`; original HALO still keeps `sp_dist_populated_km` out of the risk head; T0 still scores original HALO on `psi`. Those points describe the old model. They are not the v2 training path.
+
+### How to run the CPU comparison
+
+```bash
+python3 -m src.halo.fair_run --config experiments/configurations/halo_v2_cpu_smoke.yaml
+python3 -m src.halo.fair_run --config experiments/configurations/halo_v2_fair_cpu.yaml
+```
+
+The smoke config is 1 seed, 2 trials, T0 and Mudumalai, no geographic refit. The fair config is 5 seeds, 6 Optuna trials, the same temporal and geographic splits as section 10, and every baseline including the original HALO-Net.
+
+### Colab T4
+
+Open `notebooks/halo_v2_colab.ipynb`. It clones `cursor/halo-net-v2-5be7`, installs `requirements-colab.txt`, downloads the open tracks, and runs `experiments/configurations/halo_v2_colab_t4.yaml`. That config uses 5 seeds, 8 trials, 30 HALO-Net v2 epochs, 20 original HALO-Net epochs, and widths 64 or 128. The notebook writes `results/halo_values.json`. This CPU machine did not measure a T4 runtime.
+
+### Measured CPU fair results
+
+These numbers are from `experiments/configurations/halo_v2_fair_cpu.yaml`. The run wrote `experiments/results/hwc_shift_v4/` and `results/halo_values.json`. Wall time on this CPU was 4154 seconds. T0 is **SIMULATED**. ROC-AUC is the mean over 5 seeds on the temporal test.
+
+T0 temporal test, latent `z` (2592 rows, 804 latent positives):
+
+| Model | ROC-AUC | PR-AUC |
+|---|---|---|
+| HALO-Net v2 | 0.772 | 0.589 |
+| Logistic regression | 0.772 | 0.588 |
+| XGBoost | 0.761 | 0.576 |
+| LightGBM | 0.750 | 0.550 |
+| Hotspot | 0.712 | 0.494 |
+| HALO-Net, single head | 0.712 | 0.501 |
+| HALO-Net | 0.706 | 0.496 |
+| Persistence | 0.680 | 0.462 |
+| FT-Transformer | 0.679 | 0.493 |
+| STGCN | 0.638 | 0.426 |
+
+On T0 latent ranking, HALO-Net v2 matches logistic regression at 0.772 and is ahead of XGBoost (0.761), LightGBM (0.750), and the original HALO-Net (0.706). The week-block paired difference, HALO-Net v2 minus logistic regression, is 0.0008 with a 95% interval [0.0001, 0.0014]. That is a match, not a large win. Adaptive latent miss is 0.091 for HALO-Net v2 and 0.095 for logistic regression. Original HALO-Net remains at 0.121.
+
+Real-track temporal ROC-AUC:
+
+| Track | Best baseline | Its ROC-AUC | HALO-Net v2 | Original HALO-Net |
+|---|---|---|---|---|
+| Mudumalai | Persistence | 0.660 | 0.656 | 0.598 |
+| Akita | Logistic regression | 0.897 | 0.896 | 0.860 |
+| Parks Canada | HALO-Net v2 | 0.934 | 0.934 | 0.920 |
+| Dudhwa | Hotspot | 0.799 | 0.714 | 0.767 |
+| Karnataka leopard | LightGBM | 0.574 | 0.568 | 0.468 |
+| Mudumu | Logistic regression | 0.670 | 0.636 | 0.639 |
+
+HALO-Net v2 is ahead of logistic regression, LightGBM, and XGBoost on Parks Canada. It is within 0.004 of the best baseline on Mudumalai and Akita. It loses on Dudhwa (0.714 versus hotspot 0.799) and Mudumu (0.636 versus logistic regression 0.670). On Karnataka it is second to LightGBM (0.568 versus 0.574). Full per-model tables are in `experiments/results/hwc_shift_v4/metrics_summary.csv`.
+
 ## Licence
 
 Code: [MIT](LICENSE), copyright 2026 Mohamed Riyaz Ahamed. Data licences are separate and are listed above.

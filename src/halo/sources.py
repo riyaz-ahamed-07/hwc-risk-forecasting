@@ -309,5 +309,8 @@ def available_tracks(raw: Path | None = None) -> dict[str, pd.DataFrame]:
     }
     for name, (path, loader) in mapping.items():
         if path.exists():
-            tracks[name] = loader(path)
+            try:
+                tracks[name] = loader(path)
+            except Exception as exc:
+                print("skip track", name, "failed to load", path, exc)
     return tracks
